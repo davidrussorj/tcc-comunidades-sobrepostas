@@ -1,0 +1,10 @@
+% Capítulo 1 — versão preliminar (v0.1). O foco desta entrega é o Capítulo 2.
+
+\chapter{Introdução}
+\label{cap:introducao}
+
+A detecção de comunidades busca grupos de vértices mais densamente conectados entre si do que com o restante da rede \cite{girvan2002,fortunato2010}. Na prática, ela é feita otimizando uma função de qualidade, e o algoritmo de Leiden \cite{traag2019} aplicado ao Modelo de Potts Constante (CPM) \cite{traag2011} é uma das combinações mais usadas. \citeonline{felipe2025physa} mostraram que essa otimização pode ser lida como um \emph{jogo hedônico potencial}: cada vértice escolhe a comunidade que maximiza sua utilidade, e o ganho individual de cada movimento coincide com o ganho global, o que garante a convergência para uma partição em equilíbrio.
+
+Essa leitura vale apenas para comunidades \emph{disjuntas}. Em redes reais, porém, um vértice costuma participar de vários grupos, caracterizando \emph{comunidades sobrepostas} \cite{palla2005,xie2013}, e os próprios autores apontam essa extensão como trabalho futuro \cite{felipe2025physa}.
+
+O objetivo deste trabalho é estender o jogo hedônico potencial do CPM para comunidades sobrepostas, implementar a extensão no algoritmo de Leiden da biblioteca igraph e avaliá-la em redes com comunidades de referência do repositório SNAP \cite{snap}. O Capítulo~\ref{cap:revisao} apresenta a revisão bibliográfica; os demais capítulos serão desenvolvidos nas próximas versões.

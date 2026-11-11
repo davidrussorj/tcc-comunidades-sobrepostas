@@ -1,0 +1,11 @@
+ano,citacoes,titulo,autores,veiculo,tipo,doi
+2017,1073,Cooperative Game Theory Approaches for Network Partitioning,Konstantin E. Avrachenkov; Aleksei Yu. Kondratev; Vladimir Viktorovich Mazalov,Lecture notes in computer science,conference-paper,https://doi.org/10.1007/978-3-319-62389-4_49
+2009,42,Nash Stability in Additively Separable Hedonic Games and Community Structures,MARTIN E. OLSEN,Theory of Computing Systems,article,https://doi.org/10.1007/s00224-009-9176-8
+2012,31,A Game Theoretic Framework for Community Detection,Patrick J. McSweeney; K. Mehrotra; Jae C. Oh,IEEE/ACM International Conference on Advances in Social Networks Analysis and Mining (ASONAM),conference-paper,https://doi.org/10.1109/asonam.2012.47
+2018,19,Network partitioning algorithms as cooperative games,Konstantin E. Avrachenkov; Aleksei Yu. Kondratev; Vladimir Viktorovich Mazalov; Dmytro Rubanov,Computational Social Networks,article,https://doi.org/10.1186/s40649-018-0059-5
+2019,10,Forming Probably Stable Communities with Limited Interactions,Ayumi Igarashi; Jakub Sliwinski; Yair Zick,Proceedings of the AAAI Conference on Artificial Intelligence,conference-paper,https://doi.org/10.1609/aaai.v33i01.33012053
+2018,3,Comparing Game-Theoretic and Maximum Likelihood Approaches for Network Partitioning,Vladimir Viktorovich Mazalov,Lecture notes in computer science,conference-paper,https://doi.org/10.1007/978-3-662-58464-4_4
+2025,2,Clustering via Hedonic Games: New Concepts and Algorithms,Gergely Csáji; Alexander Gundert; Jörg Rothe; Ildikó Schlotter,neural information processing systems,conference-paper,https://doi.org/10.52202/085713-1962
+2025,1,Robustness against Frustration in Community Detection,Lucas Lopes Felipe; Konstantin E. Avrachenkov; Daniel Sadoc Menasché,ACM SIGMETRICS Performance Evaluation Review,article,https://doi.org/10.1145/3764944.3764977
+2026,0,Community Detection as a Hedonic Game,Lucas Lopes Felipe,ACM SIGMETRICS Performance Evaluation Review,article,https://doi.org/10.1145/3788882.3788887
+2019,0,Social Networks,Vladimir Viktorovich Mazalov; Julia V. Chirkova,Elsevier eBooks,book-chapter,https://doi.org/10.1016/b978-0-12-816551-5.00013-7

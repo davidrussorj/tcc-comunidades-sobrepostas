@@ -1,0 +1,22 @@
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.loq
+*.lof
+*.lot
+*.brf
+*.synctex.gz
+
+# PDF compilado (gerado a partir de tcc.tex)
+tcc.pdf
+
+# Metadados do Windows
+*:Zone.Identifier
+
+# TCC de terceiros usado como referência (não versionado)
+TCC_Breno*.pdf

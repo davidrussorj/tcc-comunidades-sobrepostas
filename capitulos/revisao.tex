@@ -1,0 +1,161 @@
+% Capítulo 2 — Revisão bibliográfica (v0.1, versão enxuta)
+% Parte 1: fundamentação teórica. Parte 2: trabalhos relacionados e estado da arte.
+
+\chapter{Revisão bibliográfica}
+\label{cap:revisao}
+
+Este capítulo tem duas partes. A Seção~\ref{sec:fundamentacao} apresenta os conceitos e autores que fundamentam o trabalho e justifica a escolha de cada item. A Seção~\ref{sec:relacionados} revisa o problema de pesquisa, apresenta a string de busca e mostra como os trabalhos relacionados cercam a lacuna que este TCC pretende preencher.\footnote{A busca e a conferência das referências e a redação preliminar deste capítulo contaram com o apoio do assistente de IA Claude (Anthropic). O conteúdo foi revisado pelo autor.}
+
+% ===========================================================================
+\section{Fundamentação teórica}
+\label{sec:fundamentacao}
+% ===========================================================================
+
+A lista de itens partiu das referências de \citeonline{felipe2025physa}, base direta deste trabalho, e foi completada com trabalhos seminais e revisões de cada tema. Quatro critérios orientaram a escolha: relevância direta para o trabalho (R), impacto, isto é, trabalho seminal ou muito citado (I), valor didático (D) e acesso aberto (A). O Quadro~\ref{qua:fundamentacao} resume os itens e os critérios.
+
+\subsection{Comunidades e funções de qualidade}
+
+\citeonline{girvan2002} popularizaram a noção de \emph{estrutura de comunidades}: grupos de vértices com muitas arestas internas e poucas para o restante da rede. O trabalho foi escolhido por definir o problema estudado e por ser o marco do estudo algorítmico da área. As revisões de \citeonline{fortunato2010} e de \citeonline{fortunato2016} são as referências gerais do tema. A primeira fornece as definições formais; a segunda, mais curta e didática, discute a validação com comunidades de referência, essencial para a avaliação deste trabalho.
+
+A abordagem dominante otimiza uma função de qualidade. A modularidade \cite{newman2004} é a mais usada, mas sofre de \emph{limite de resolução}: em redes grandes, comunidades pequenas e bem definidas podem ser fundidas \cite{fortunato2007}. \citeonline{reichardt2006} reformularam o problema como a minimização da energia de um modelo de Potts, com um parâmetro de resolução $\gamma$. \citeonline{traag2011} propuseram, então, o \emph{Modelo de Potts Constante} (CPM), livre do limite de resolução:
+\begin{equation}
+  \mathcal{H}_{\mathrm{CPM}} = -\sum_{c} \left[ e_c - \gamma \binom{n_c}{2} \right],
+  \label{eq:cpm}
+\end{equation}
+em que $e_c$ é o número de arestas internas e $n_c$ o número de vértices da comunidade $c$; $\gamma$ funciona como limiar de densidade. O CPM é a função que este trabalho estende. Esses quatro trabalhos formam a cadeia de argumentos que justifica a sua escolha, e todos estão em acesso aberto (arXiv).
+
+\subsection{O algoritmo de Leiden}
+
+O algoritmo de Louvain \cite{blondel2008} otimiza funções de qualidade alternando duas fases: a movimentação local de vértices e a agregação de comunidades. \citeonline{traag2019} mostraram que ele pode gerar comunidades desconexas e propuseram o algoritmo de Leiden, que acrescenta uma fase de refinamento, garante comunidades conectadas e aceita o CPM. A implementação do Leiden na biblioteca igraph é a que este trabalho estende. O artigo, de acesso aberto, também é a descrição mais clara do algoritmo.
+
+\subsection{Teoria dos jogos e jogos hedônicos}
+
+Um \emph{equilíbrio de Nash} é um perfil de estratégias em que nenhum jogador ganha desviando sozinho \cite{nash1950}. Esse é o critério de solução adotado aqui: uma cobertura em que nenhum vértice quer entrar ou sair de nenhuma comunidade. \citeonline{monderer1996} definiram os \emph{jogos potenciais exatos}, nos quais existe uma função $\Phi$ tal que, para todo jogador $i$ e todo desvio unilateral de $s_i$ para $s_i'$,
+\begin{equation}
+  u_i(s_i', s_{-i}) - u_i(s_i, s_{-i}) = \Phi(s_i', s_{-i}) - \Phi(s_i, s_{-i}).
+  \label{eq:potencial}
+\end{equation}
+Em jogos potenciais finitos, toda sequência de melhorias termina, o que garante equilíbrio puro e convergência da dinâmica de melhor resposta. Essa é a propriedade que o trabalho precisa preservar. Os dois artigos são as referências canônicas desses conceitos.
+
+Em um \emph{jogo hedônico}, a utilidade de cada jogador depende apenas dos membros de sua coalizão. \citeonline{dreze1980} introduziram o conceito. \citeonline{bogomolnaia2002} formalizaram a estabilidade de Nash e mostraram que preferências aditivamente separáveis e simétricas, como as do CPM, garantem partições estáveis. \citeonline{aziz2016} oferecem a revisão mais didática e atual da área. Como esses modelos produzem partições, foi incluído também o trabalho de \citeonline{chalkiadakis2010}, que formaliza jogos com coalizões sobrepostas (OCF). Ele é relevante como contraste: nos jogos OCF a utilidade é transferível e o agente divide recursos entre coalizões, o que não ocorre no cenário hedônico deste trabalho.
+
+\subsection{Detecção de comunidades como jogo hedônico}
+
+\citeonline{avrachenkov2018} mostraram que a modularidade e os critérios de corte são casos particulares de jogos hedônicos, e que nessa abordagem o ajuste da resolução é intuitivo. \citeonline{felipe2025physa}, base direta deste TCC, demonstraram que o CPM é um jogo hedônico potencial. O potencial do vértice $i$ na comunidade $c$ é
+\begin{equation}
+  \varphi_i^{\gamma}(c) = d_{ic} - \gamma \left( n_c - \delta(\sigma_i, c) \right),
+  \label{eq:potencial-no}
+\end{equation}
+em que $d_{ic}$ é o número de vizinhos de $i$ em $c$ e $\sigma_i$ é a comunidade atual de $i$. O ganho de um vértice em um movimento é igual ao ganho global, ou seja, vale a Equação~\eqref{eq:potencial}, e a dinâmica de melhor resposta converge em tempo pseudo-polinomial para um equilíbrio. Na conclusão, os autores apontam a extensão para comunidades sobrepostas como trabalho futuro. Os dois artigos estão em acesso aberto.
+
+\subsection{Comunidades sobrepostas e sua avaliação}
+
+Em uma \emph{cobertura}, um vértice pode pertencer a várias comunidades. \citeonline{palla2005} mostraram que sobreposições são comuns em redes reais e propuseram o método de percolação de cliques, também abreviado como CPM na literatura; neste texto, CPM designa sempre o Modelo de Potts Constante. \citeonline{xie2013}, a revisão mais citada do tema, compararam 14 algoritmos e observaram que, em redes reais, menos de 30\% dos vértices são sobrepostos, geralmente com duas ou três comunidades cada. Esse dado orienta o limite de pertencimentos por vértice.
+
+A avaliação usa as comunidades de referência das redes do SNAP \cite{yang2012,snap} e métricas próprias para coberturas: a informação mútua normalizada (NMI) generalizada \cite{lancichinetti2009njp}, com a correção de \citeonline{mcdaid2011}, e o índice Omega \cite{collins1988}. O benchmark LFR com sobreposição \cite{lancichinetti2009lfr} permite experimentos controlados. Esses itens foram escolhidos por serem o padrão da literatura \cite{xie2013}, o que torna os resultados comparáveis.
+
+\begin{quadro}[p]
+  \caption{Itens bibliográficos da fundamentação, papel no trabalho e critérios de escolha}
+  \label{qua:fundamentacao}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|L{3.1cm}|Y|r|L{1.3cm}|L{1.5cm}|}
+    \hline
+    \textbf{Referência} & \textbf{Papel no TCC} & \textbf{Citações} & \textbf{Acesso} & \textbf{Critérios} \\
+    \hline
+    \citeonline{girvan2002}          & Definição do problema de comunidades        & 15.485 & aberto   & R, I \\ \hline
+    \citeonline{fortunato2010}       & Revisão geral; definições formais            & 11.274 & aberto   & I, D \\ \hline
+    \citeonline{fortunato2016}       & Guia crítico; validação com referências      &  2.107 & aberto   & D, A \\ \hline
+    \citeonline{newman2004}          & Modularidade                                 & 13.919 & aberto   & R, I \\ \hline
+    \citeonline{fortunato2007}       & Limite de resolução                          &  3.021 & aberto   & R, I \\ \hline
+    \citeonline{reichardt2006}       & Hamiltoniano de Potts e resolução $\gamma$   &  2.043 & aberto   & R, I \\ \hline
+    \citeonline{traag2011}           & CPM (função estendida no TCC)                &    353 & aberto   & R \\ \hline
+    \citeonline{blondel2008}         & Louvain: movimentação local e agregação      & 21.291 & aberto   & R, I \\ \hline
+    \citeonline{traag2019}           & Leiden (algoritmo estendido no TCC)          &  5.604 & aberto   & R, I, A \\ \hline
+    \citeonline{nash1950}            & Equilíbrio de Nash (critério de solução)     &  7.554 & aberto   & R, I \\ \hline
+    \citeonline{monderer1996}        & Jogos potenciais e convergência              &  3.615 & restrito & R, I \\ \hline
+    \citeonline{dreze1980}           & Origem dos jogos hedônicos                   &    406 & restrito & I \\ \hline
+    \citeonline{bogomolnaia2002}     & Estabilidade de Nash; preferências aditivas  &    827 & restrito & R, I \\ \hline
+    \citeonline{aziz2016}            & Revisão de jogos hedônicos                   &     52 & restrito & D \\ \hline
+    \citeonline{chalkiadakis2010}    & Coalizões sobrepostas (jogos OCF)            &     82 & aberto   & R, A \\ \hline
+    \citeonline{avrachenkov2018}     & Particionamento como jogo hedônico           &     19 & aberto   & R \\ \hline
+    \citeonline{felipe2025physa}     & CPM como jogo hedônico potencial (base)      &      2 & aberto   & R \\ \hline
+    \citeonline{palla2005}           & Relevância das sobreposições                 &  5.371 & aberto   & R, I \\ \hline
+    \citeonline{xie2013}             & Revisão e comparação de métodos sobrepostos  &    931 & aberto   & R, I, D \\ \hline
+    \citeonline{yang2012}            & Comunidades de referência (SNAP)             &    254 & restrito & R \\ \hline
+    \citeonline{lancichinetti2009njp}& NMI para coberturas                          &  1.945 & aberto   & R, I \\ \hline
+    \citeonline{mcdaid2011}          & Correção da NMI para coberturas              &    235 & aberto   & R \\ \hline
+    \citeonline{collins1988}         & Índice Omega                                 &    164 & restrito & R \\ \hline
+    \citeonline{lancichinetti2009lfr}& Benchmark LFR com sobreposição               &  1.012 & aberto   & R, I \\ \hline
+  \end{tabularx}
+  \fonte{Elaborado pelo autor (2026). Citações e acesso segundo o OpenAlex \cite{openalex} em 24 out. 2026; ``aberto'' inclui versões em repositórios como o arXiv. Critérios: R = relevância direta; I = impacto; D = valor didático; A = acesso aberto.}
+\end{quadro}
+
+% ===========================================================================
+\section{Trabalhos relacionados e estado da arte}
+\label{sec:relacionados}
+% ===========================================================================
+
+\subsection{Revisão do problema de pesquisa}
+\label{sec:revisao-problema}
+
+A formulação inicial do problema era ``estender o algoritmo de Leiden para encontrar comunidades sobrepostas''. A fundamentação mostrou duas coisas. Primeiro, o que distingue \citeonline{felipe2025physa} é a propriedade de jogo potencial, que garante equilíbrio e convergência \cite{monderer1996}; portanto, é o \emph{jogo} que precisa ser estendido, e não apenas o algoritmo. Segundo, somar o termo da Equação~\eqref{eq:cpm} para cada comunidade de uma cobertura cria uma patologia: duplicar uma comunidade de qualidade positiva aumenta a função. Por isso, a extensão precisa controlar os pertencimentos, como faz o método COPRA ao limitar o número de rótulos por vértice \cite{gregory2010}.
+
+O problema foi então reformulado: \emph{propor uma extensão do jogo hedônico potencial do CPM para coberturas que preserve a equivalência entre ganho individual e ganho global, controle a proliferação de pertencimentos e possa ser executada pelo algoritmo de Leiden, avaliando-a em redes com comunidades de referência}.
+
+\subsection{String de busca}
+\label{sec:protocolo}
+
+A partir do problema revisado, a string foi organizada em blocos de conceitos, com termos em inglês:
+
+\begingroup
+\raggedright
+\begin{alineas}
+  \item A (sobreposição): \texttt{\dq{}overlapping community\dq{} OR \dq{}overlapping communities\dq{} OR \dq{}overlapping clusters\dq{} OR \dq{}community overlap\dq{}};
+  \item B (teoria dos jogos): \texttt{\dq{}hedonic game\dq{} OR \dq{}hedonic games\dq{} OR \dq{}game theory\dq{} OR \dq{}game-theoretic\dq{} OR \dq{}Nash equilibrium\dq{} OR \dq{}potential game\dq{} OR \dq{}coalition formation\dq{}};
+  \item C (modelo e algoritmo): \texttt{\dq{}Constant Potts Model\dq{} OR \dq{}Leiden algorithm\dq{} OR \dq{}Louvain\dq{} OR \dq{}resolution limit\dq{} OR \dq{}resolution parameter\dq{}};
+  \item H (jogos hedônicos): \texttt{\dq{}hedonic game\dq{} OR \dq{}hedonic games\dq{}};
+  \item D (detecção): \texttt{\dq{}community detection\dq{} OR \dq{}community structure\dq{} OR \dq{}network partitioning\dq{} OR \dq{}graph clustering\dq{}}.
+\end{alineas}
+\endgroup
+
+As buscas foram executadas em 24 de outubro de 2026 no OpenAlex \cite{openalex}, nos campos de título e resumo, e no arXiv. As bases ACM Digital Library, IEEE Xplore, Scopus e Google Scholar serão consultadas na próxima versão. Foram incluídos os trabalhos que propõem métodos de detecção de comunidades em grafos usando teoria dos jogos ou tratando sobreposição. Foram excluídos os que não tratam de comunidades em redes e as duplicatas. O Quadro~\ref{qua:strings} resume os resultados.
+
+\begin{quadro}[htb]
+  \caption{Combinações da string de busca e resultados (24 out. 2026)}
+  \label{qua:strings}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|c|L{3.2cm}|L{1.6cm}|c|Y|}
+    \hline
+    \textbf{Id} & \textbf{Combinação} & \textbf{Base} & \textbf{Resultados} & \textbf{Observação} \\ \hline
+    S1 & A AND B & OpenAlex & 49 & 30 propõem jogos para comunidades sobrepostas \\ \hline
+    S2 & A AND C & OpenAlex & 69 & nenhum formula CPM ou Leiden como jogo para sobreposição \\ \hline
+    S3 & H AND D & OpenAlex & 10 & todos tratam de partições (comunidades disjuntas) \\ \hline
+    S4 & H AND \texttt{\dq{}overlapping\dq{}} & OpenAlex & 1 & ``overlap'' no sentido de coincidência com uma segmentação de referência, não de pertencimento múltiplo \\ \hline
+    S5 & \texttt{overlapping} AND \texttt{hedonic} & arXiv & 2 & o trabalho de S4 e um trabalho de economia sem relação com redes \\ \hline
+  \end{tabularx}
+  \fonte{Elaborado pelo autor (2026).}
+\end{quadro}
+
+Dos 49 resultados de S1, 14 foram excluídos por não tratarem de comunidades em redes e dois por serem duplicatas; restaram 3 abordagens de jogos para comunidades disjuntas e 30 para comunidades sobrepostas. Foram lidos com prioridade os trabalhos mais citados, os mais recentes e os que representam tipos distintos de jogo. Uma busca por ``bola de neve'' encontrou ainda \citeonline{zhou2015}, que S1 não recuperou porque o resumo usa ``overlapping and hierarchical communities''. Por isso, a próxima versão da string usará truncamento e operadores de proximidade, por exemplo \texttt{(overlap* W/3 communit*)} no Scopus.
+
+\subsection{Como os trabalhos relacionados cercam a lacuna}
+
+\textbf{Jogos para comunidades sobrepostas.} O trabalho seminal desta linha é o de \citeonline{chen2010}. Cada vértice decide em quais comunidades entrar e de quais sair, com uma utilidade que combina um ganho baseado na modularidade e um custo de participação; a estrutura de comunidades é um equilíbrio do jogo. A comparação de \citeonline{xie2013} confirma esse método entre os melhores. Os sucessores variam o tipo de jogo e a utilidade:
+\begin{itemize}
+  \item jogo não cooperativo com equilíbrio de Nash puro e algoritmos quase lineares \cite{mandala2014};
+  \item formação de coalizões que revela, ao mesmo tempo, sobreposição e hierarquia \cite{zhou2015};
+  \item função de realocação usada como potencial \cite{crampes2015};
+  \item valor de Shapley \cite{zhou2020};
+  \item jogo potencial baseado em identidade social \cite{wang2021};
+  \item algoritmo linear em duas fases \cite{ferdowsi2022};
+  \item jogo potencial de entropia estrutural, com desempenho de estado da arte em redes grandes \cite{xian2025}. Neste último, a sobreposição é uma heurística posterior, e não parte do jogo.
+\end{itemize}
+Esses trabalhos mostram que tratar vértices como agentes é viável e competitivo. Nenhum, porém, parte do CPM ou é executado pelo Leiden, e os baseados em modularidade herdam o limite de resolução \cite{fortunato2007}.
+
+\textbf{Jogos hedônicos.} A linha hedônica \cite{olsen2009,mcsweeney2012,avrachenkov2018,felipe2025physa} oferece exatamente a interpretação desejada: o CPM como jogo potencial, com convergência demonstrada e implementação eficiente. Ela, porém, só trata partições. Mesmo o trabalho mais recente do grupo, sobre segmentação de imagens \cite{franca2026}, usa ``sobreposição'' no sentido de coincidência com uma região de referência, e não de pertencimento múltiplo.
+
+\textbf{Métodos de referência sem teoria dos jogos.} A percolação de cliques \cite{palla2005} e os métodos COPRA \cite{gregory2010}, SLPA \cite{xie2011}, OSLOM \cite{lancichinetti2011}, DEMON \cite{coscia2012}, BigCLAM \cite{yang2013} e \emph{ego-splitting} \cite{epasto2017} são precisos e escaláveis e servirão de base de comparação. Nenhum deles, porém, interpreta a cobertura como equilíbrio, e todos reproduzem mal propriedades da sobreposição, como o número de vértices sobrepostos \cite{vieira2020}.
+
+Na busca realizada, não foi encontrado trabalho que formule a detecção de comunidades sobrepostas como um jogo hedônico potencial derivado do CPM: as buscas S4 e S5 não retornaram nenhum trabalho com pertencimentos múltiplos. Essa é a lacuna que este TCC pretende preencher: estender o jogo de \citeonline{felipe2025physa} para coberturas, preservando a equivalência entre ganho individual e ganho global, executando a dinâmica no Leiden e avaliando o resultado com as métricas e os dados de referência da Seção~\ref{sec:fundamentacao}.

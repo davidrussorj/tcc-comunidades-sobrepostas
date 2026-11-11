@@ -1,0 +1,218 @@
+% TCC — Bacharelado em Ciência da Computação, Instituto de Computação/UFRJ
+% Formatação baseada na monografia IC-UFRJ de Breno Martins Silva (2026, orient.
+% Daniel Sadoc Menasché), também em abnTeX2: fonte serifada, títulos no corpo do
+% texto, só o número da página no cabeçalho e referências com destaque em negrito.
+%
+% Compilar:  latexmk -pdf tcc.tex   (ou pdflatex -> bibtex -> pdflatex -> pdflatex)
+
+\documentclass[
+  12pt,
+  openright,
+  oneside,
+  a4paper,
+  english,
+  brazil,
+  chapter=TITLE,
+  section=TITLE,
+]{abntex2}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{indentfirst}
+\usepackage{color}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage[alf]{abntex2cite}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+% Aspas retas literais nas strings de busca (o babel trata " como atalho)
+\newcommand{\dq}{\textquotedbl}
+
+% Ambiente "quadro" e respectiva lista (abnTeX2 não os define por padrão)
+\newcommand{\quadroname}{Quadro}
+\newcommand{\listofquadrosname}{Lista de quadros}
+\newfloat[chapter]{quadro}{loq}{\quadroname}
+\newlistof{listofquadros}{loq}{\listofquadrosname}
+\newlistentry{quadro}{loq}{0}
+\counterwithout{quadro}{chapter}
+\renewcommand{\cftquadroname}{\quadroname\space}
+\renewcommand*{\cftquadroaftersnum}{\hfill--\hfill}
+
+% Equações numeradas de forma contínua: (1), (2), ...
+\counterwithout{equation}{chapter}
+
+% ---------------------------------------------------------------------------
+% Tipografia dos títulos (como na monografia de referência)
+% ---------------------------------------------------------------------------
+% Capítulos e títulos pré-textuais: serifa, negrito, tamanho do texto.
+% Seções: maiúsculas, peso normal. Subseções em diante: peso normal.
+\renewcommand{\ABNTEXchapterfont}{\rmfamily\bfseries}
+\renewcommand{\ABNTEXchapterfontsize}{\normalsize}
+\renewcommand{\ABNTEXsectionfont}{\rmfamily\mdseries}
+\renewcommand{\ABNTEXsectionfontsize}{\normalsize}
+\renewcommand{\ABNTEXsubsectionfont}{\rmfamily\mdseries}
+\renewcommand{\ABNTEXsubsectionfontsize}{\normalsize}
+\renewcommand{\ABNTEXsubsubsectionfontsize}{\normalsize}
+\renewcommand{\ABNTEXsubsubsubsectionfontsize}{\normalsize}
+
+% Sumário: capítulo em negrito e maiúsculas, seção em maiúsculas,
+% subseção em negrito, subsubseção normal.
+\makeatletter
+\let\tcc@l@section\l@section
+\renewcommand*{\l@section}[2]{\tcc@l@section{\MakeTextUppercase{#1}}{#2}}
+\makeatother
+\renewcommand{\cftsectionfont}{\normalfont}
+\renewcommand{\cftsectionpagefont}{\bfseries}
+\renewcommand{\cftsubsectionfont}{\bfseries}
+\renewcommand{\cftsubsectionpagefont}{\bfseries}
+\renewcommand{\cftsubsubsectionfont}{\normalfont}
+\renewcommand{\cftsubsubsectionpagefont}{\normalfont}
+
+% Cabeçalho: apenas o número da página, no canto superior direito
+\makepagestyle{somentenumero}
+\makeoddhead{somentenumero}{}{}{\ABNTEXfontereduzida\thepage}
+\makeevenhead{somentenumero}{\ABNTEXfontereduzida\thepage}{}{}
+
+% URLs nas referências sem < >, na fonte do texto (o abntex2cite define < >
+% no \AtBeginDocument; este gancho roda depois e os remove)
+\urlstyle{same}
+\AtBeginDocument{\def\UrlLeft{}\def\UrlRight{}}
+
+% ---------------------------------------------------------------------------
+% Dados do trabalho
+% ---------------------------------------------------------------------------
+\titulo{De jogos hedônicos a comunidades sobrepostas: extensão do Modelo de Potts Constante para detecção de comunidades com sobreposição}
+\autor{David Cubric Russo}
+\local{Rio de Janeiro}
+\data{2026}
+\orientador{Prof. Daniel Sadoc Menasché}
+% \coorientador{}  % a confirmar com o orientador
+\newcommand{\instituicaocapa}{%
+  UNIVERSIDADE FEDERAL DO RIO DE JANEIRO
+  \par
+  INSTITUTO DE COMPUTAÇÃO
+  \par
+  CURSO DE BACHARELADO EM CIÊNCIA DA COMPUTAÇÃO}
+\tipotrabalho{Trabalho de Conclusão de Curso}
+\preambulo{Trabalho de conclusão de curso de graduação apresentado ao Instituto de Computação da Universidade Federal do Rio de Janeiro como parte dos requisitos para obtenção do grau de Bacharel em Ciência da Computação.}
+
+% Indicação da versão de entrega (remover na versão final)
+\newcommand{\versao}{Versão 0.1 (preliminar) --- 24 de outubro de 2026}
+
+\makeatletter
+\hypersetup{
+  pdftitle={\@title},
+  pdfauthor={\@author},
+  pdfsubject={\imprimirpreambulo},
+  pdfcreator={LaTeX with abnTeX2},
+  pdfkeywords={MONOGRAFIA}{CIÊNCIA DA COMPUTAÇÃO}{IC-UFRJ},
+  hidelinks,
+  bookmarksdepth=4
+}
+\makeatother
+
+% ---------------------------------------------------------------------------
+% Capa, folha de rosto e folha de aprovação
+% ---------------------------------------------------------------------------
+\renewcommand{\imprimircapa}{%
+  \begin{capa}%
+    \center
+    \instituicaocapa
+    \par
+    \vspace*{1cm}
+    \MakeUppercase{\imprimirautor}
+    \vfill
+
+    \imprimirtitulo
+    \par
+    \vspace*{0.5cm}
+    {\small\versao}
+    \vfill
+
+    \MakeUppercase{\imprimirlocal}
+    \par
+    \imprimirdata
+    \vspace*{3cm}
+  \end{capa}
+}
+
+\renewcommand{\folhaderostocontent}{%
+  \begin{center}
+    \vspace*{1cm}
+    \MakeUppercase{\imprimirautor}
+
+    \vspace*{\fill}\vspace*{\fill}
+    \imprimirtitulo
+    \vspace*{\fill}
+
+    \hspace{.45\textwidth}
+    \begin{minipage}{.5\textwidth}
+      \SingleSpacing
+      \imprimirpreambulo
+    \end{minipage}%
+    \vspace*{\fill}
+
+    {\raggedleft\imprimirorientadorRotulo~\imprimirorientador\par}
+    \vspace*{\fill}
+
+    {\large\MakeUppercase{\imprimirlocal}}
+    \par
+    {\large\imprimirdata}
+    \vspace*{3cm}
+  \end{center}
+}
+
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0cm}
+
+\begin{document}
+
+\selectlanguage{brazil}
+\frenchspacing
+
+% Opções do estilo de referências (negrito no destaque, URLs sem < >)
+\citeoption{abnt-emphasize=bf}
+\citeoption{abnt-url-package=url}
+
+% ---------------------------------------------------------------------------
+% Elementos pré-textuais
+% ---------------------------------------------------------------------------
+\pretextual
+
+\imprimircapa
+\imprimirfolhaderosto
+
+% Versão final: ficha catalográfica (sistema da Biblioteca/UFRJ),
+% \input{capitulos/aprovacao}, dedicatória, agradecimentos,
+% \input{capitulos/resumo}, \listofquadros* e \input{capitulos/siglas}.
+
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\cleardoublepage
+
+% ---------------------------------------------------------------------------
+% Elementos textuais
+% ---------------------------------------------------------------------------
+\textual
+\pagestyle{somentenumero}
+
+\input{capitulos/introducao}
+\input{capitulos/revisao}
+% \input{capitulos/pendentes}  % capítulos 3 a 6, nas próximas versões
+
+% ---------------------------------------------------------------------------
+% Elementos pós-textuais
+% ---------------------------------------------------------------------------
+\postextual
+
+\bibliography{referencias}
+
+\end{document}
