@@ -20,3 +20,6 @@ tcc.pdf
 
 # TCC de terceiros usado como referência (não versionado)
 TCC_Breno*.pdf
+
+# Cache do Python
+__pycache__/
