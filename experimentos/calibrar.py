@@ -217,6 +217,13 @@ def main() -> int:
         else:
             break
         rodar_lote([(grade[0], 0), (grade[-1], 0)], reg, a.workers)
+    # A sonda γ = 0,999 (regime de cliques) entra como ponta direita da grade: se ela vencer o interior,
+    # o refino é feito entre o último ponto da grade e 0,999. No artigo ela nunca venceu (Ap. F); no Orkut
+    # inteiro venceu, e sem isto o refino ignoraria a região do melhor F1.
+    sonda_venceu = f1_de(reg, 0.999) > max(f1_de(reg, g) for g in grade)
+    if grade[-1] < 0.999:
+        grade.append(0.999)
+    melhor = max(grade, key=lambda g: f1_de(reg, g))
     # 3. refinamento em grade paralela
     i = grade.index(melhor)
     lo, hi = grade[max(i - 1, 0)], grade[min(i + 1, len(grade) - 1)]
@@ -248,7 +255,8 @@ def main() -> int:
         "f1_semente0": f1_de(reg, escolhido), "f1_mediana": float(np.median(f1s)),
         "f1_desvio": float(np.std(f1s)), "f1_amplitude": float(max(f1s) - min(f1s)),
         "amplitude_acima_de_5delta": bool(max(f1s) - min(f1s) > 5 * DELTA),
-        "melhor_da_varredura": {f"{g:.4g}": round(f1_de(reg, g), 4) for g in sorted(grade)} | {"0.999": round(f1_de(reg, 0.999), 4)},
+        "melhor_da_varredura": {f"{g:.4g}": round(f1_de(reg, g), 4) for g in sorted(grade)},
+        "sonda_0999_venceu_a_grade": sonda_venceu,
         "avaliacoes": len(reg.dados), "quando": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
     (base / f"{tag}_resumo.json").write_text(json.dumps(resumo, indent=2))
