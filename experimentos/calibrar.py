@@ -27,7 +27,7 @@ import math
 import os
 import random
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
+
 from fractions import Fraction
 from pathlib import Path
 
@@ -94,22 +94,71 @@ class Registro:
             fh.write(json.dumps(r) + "\n")
 
 
+def _filho(gamma: float, seed: int, caminho: str) -> None:
+    """Processo de uma avaliação: grava o registro em JSON (o pai lê ao terminar)."""
+    r = avaliar(gamma, seed)
+    with open(caminho, "w") as fh:
+        json.dump(r, fh)
+
+
 def rodar_lote(pontos: list[tuple[float, int]], reg: Registro, workers: int) -> None:
+    """Roda as avaliações que faltam, até `workers` ao mesmo tempo, cada uma num processo próprio.
+
+    Com ESTADO["limite_s"], uma avaliação que passar do limite é encerrada e registrada como
+    'tempo_esgotado' (sem F1); a busca segue com as demais.
+    """
+    import multiprocessing as mp
+    import tempfile
+
     faltam = [(g, s) for g, s in pontos if reg.get(g, s) is None]
     if not faltam:
         return
-    rc.log(f"lote: {len(faltam)} avaliações ({workers} em paralelo): " + ", ".join(f"γ={g:.4g}/s{s}" for g, s in faltam))
-    with ProcessPoolExecutor(max_workers=min(workers, len(faltam))) as ex:
-        futuros = {ex.submit(avaliar, g, s): (g, s) for g, s in faltam}
-        for fut in as_completed(futuros):
-            r = fut.result()
+    limite = ESTADO.get("limite_s")
+    rc.log(f"lote: {len(faltam)} avaliações ({workers} em paralelo"
+           f"{f', limite {limite / 60:.1f} min' if limite else ''}): " + ", ".join(f"γ={g:.4g}/s{s}" for g, s in faltam))
+    ctx = mp.get_context("fork")
+    fila, ativos = list(faltam), {}
+    while fila or ativos:
+        while fila and len(ativos) < workers:
+            g, s = fila.pop(0)
+            fd, caminho = tempfile.mkstemp(suffix=".json")
+            os.close(fd)
+            p = ctx.Process(target=_filho, args=(g, s, caminho))
+            p.start()
+            ativos[p] = (g, s, time.time(), caminho)
+        time.sleep(1)
+        for p, (g, s, t0, caminho) in list(ativos.items()):
+            if p.is_alive() and not (limite and time.time() - t0 > limite):
+                continue
+            if p.is_alive():  # passou do limite
+                p.kill()
+                p.join()
+                r = {"gamma": g, "seed": s, "M": ESTADO["M"], "allow_isolation": ESTADO["isolamento"],
+                     "status": "tempo_esgotado", "f1": None, "segundos_deteccao": time.time() - t0,
+                     "limite_s": limite, "quando": time.strftime("%Y-%m-%d %H:%M:%S")}
+                rc.log(f"γ={g:.6g} s{s}: TEMPO ESGOTADO ({limite / 60:.1f} min), registrado sem F1")
+            else:
+                p.join()
+                try:
+                    with open(caminho) as fh:
+                        r = json.load(fh)
+                    r["status"] = "ok"
+                    rc.log(f"γ={r['gamma']:.6g} s{r['seed']}: F1={r['f1']:.4f}, {r['comunidades']:,} comunidades, "
+                           f"{r['pertinencias_media']:.2f} pert./vértice, detecção {r['segundos_deteccao']:.0f} s")
+                except (OSError, ValueError):
+                    r = {"gamma": g, "seed": s, "M": ESTADO["M"], "allow_isolation": ESTADO["isolamento"],
+                         "status": f"falhou (código {p.exitcode})", "f1": None, "segundos_deteccao": time.time() - t0,
+                         "quando": time.strftime("%Y-%m-%d %H:%M:%S")}
+                    rc.log(f"γ={g:.6g} s{s}: FALHOU (código de saída {p.exitcode})")
             reg.add(r)
-            rc.log(f"γ={r['gamma']:.6g} s{r['seed']}: F1={r['f1']:.4f}, {r['comunidades']:,} comunidades, "
-                   f"{r['pertinencias_media']:.2f} pert./vértice, detecção {r['segundos_deteccao']:.0f} s")
+            os.unlink(caminho)
+            del ativos[p]
 
 
 def f1_de(reg: Registro, gamma: float, seed: int = 0) -> float:
-    return reg.get(gamma, seed)["f1"]
+    """F1 da avaliação; -1 quando ela não terminou (tempo esgotado ou falha), para nunca ser escolhida."""
+    f = reg.get(gamma, seed)["f1"]
+    return -1.0 if f is None else f
 
 
 def fracao_mais_simples(lo: float, hi: float) -> Fraction:
@@ -127,6 +176,7 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--pontos-refino", type=int, default=0, help="pontos por rodada de refinamento (padrão: workers, mín. 3)")
     ap.add_argument("--sementes-confirmacao", default="0,1,2,3,4")
+    ap.add_argument("--limite-min", type=float, default=0, help="tempo-limite por avaliação, em minutos (0 = sem limite)")
     ap.add_argument("--saida", type=Path, default=Path.home() / "communities" / "runs" / "rede-completa")
     a = ap.parse_args()
 
@@ -138,6 +188,7 @@ def main() -> int:
     n = ESTADO["n"] = info["n"]
     ESTADO["M"] = n if a.M == 0 else a.M
     ESTADO["isolamento"] = not a.sem_isolamento
+    ESTADO["limite_s"] = a.limite_min * 60 if a.limite_min > 0 else None
     ids = ar.ids_originais(a.rede, base)
     para_novo = np.full(int(ids.max()) + 1, -1, dtype=np.int64)
     para_novo[ids] = np.arange(len(ids))
@@ -186,10 +237,13 @@ def main() -> int:
     # 5. confirmação
     sementes = [int(s) for s in a.sementes_confirmacao.split(",")]
     rodar_lote([(escolhido, s) for s in sementes], reg, a.workers)
-    f1s = [f1_de(reg, escolhido, s) for s in sementes]
+    f1s = [f for f in (f1_de(reg, escolhido, s) for s in sementes) if f >= 0] or [float("nan")]
+    sem_f1 = sorted(f"{g:.4g}/s{s}" for (gs, s, _, _), r in reg.dados.items() if r.get("f1") is None
+                    for g in [float(gs)])
     resumo = {
         "rede": a.rede, "cobertura": a.cobertura, "M": "sem teto" if a.M == 0 else a.M,
         "allow_isolation": ESTADO["isolamento"], "n": n, "m": info["m"],
+        "limite_min_por_avaliacao": a.limite_min or None, "avaliacoes_sem_f1": sem_f1,
         "gamma_escolhido": escolhido, "fracao_simples": str(simples), "intervalo_final": [lo, hi],
         "f1_semente0": f1_de(reg, escolhido), "f1_mediana": float(np.median(f1s)),
         "f1_desvio": float(np.std(f1s)), "f1_amplitude": float(max(f1s) - min(f1s)),
