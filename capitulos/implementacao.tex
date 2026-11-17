@@ -1,0 +1,111 @@
+% Capítulo 4 — Implementação (rascunho v0.2)
+% TODO(autor): o pacote hedonic 2.0 é de autoria de L. L. Felipe; a versão
+% anterior, sobre o Leiden da igraph (grafo de tokens), teve commits do autor
+% (jul./2026, API igraph_community_leiden_overlapping). Deixar explícito no
+% texto o que é contribuição do autor, conforme combinado com o orientador.
+
+\chapter{Implementação}
+\label{cap:implementacao}
+
+O jogo do Capítulo~\ref{cap:proposta} é executado pelo pacote \texttt{hedonic} \cite{hedonic}, versão 2.0, de código aberto (licença GPL-3.0).\footnote{A redação preliminar deste capítulo contou com o apoio do assistente de IA Claude (Anthropic), a partir da documentação e do código do pacote. O conteúdo foi revisado pelo autor.} Este capítulo descreve sua arquitetura (Seção~\ref{sec:arquitetura}), a interface (Seção~\ref{sec:interface}), a dinâmica de melhor resposta (Seção~\ref{sec:dinamica}), o mecanismo que garante, em aritmética de ponto flutuante, as propriedades demonstradas no Capítulo~\ref{cap:proposta} (Seção~\ref{sec:certificados}), a reprodutibilidade (Seção~\ref{sec:reprodutibilidade}) e a relação com o algoritmo de Leiden (Seção~\ref{sec:relacao-leiden}).
+
+% ===========================================================================
+\section{Arquitetura}
+\label{sec:arquitetura}
+% ===========================================================================
+
+O pacote tem três camadas, resumidas no Quadro~\ref{qua:arquitetura}. O núcleo, escrito em C especificamente para o pacote, não depende de nenhuma biblioteca além da biblioteca padrão e não contém código da igraph; ele é compilado como uma extensão do Python. A camada Python recebe os grafos da biblioteca igraph e devolve os resultados em seus tipos, de modo que o pacote pode ser instalado ao lado de qualquer versão 1.x da igraph.
+
+\begin{quadro}[htb]
+  \caption{Camadas do pacote \texttt{hedonic} 2.0}
+  \label{qua:arquitetura}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|L{3.3cm}|Y|r|}
+    \hline
+    \textbf{Camada} & \textbf{Conteúdo} & \textbf{Linhas} \\ \hline
+    Núcleo em C (\texttt{native/core}) & motor de partições e motor de coberturas; fila de visitas, gerador aleatório, heap de comunidades por massa; aritmética certificada; verificador independente e auditoria de estabilidade & 5.033 \\ \hline
+    Ligação com o CPython (\texttt{native/binding}) & conversão dos grafos e partições iniciais, chamada ao núcleo, montagem dos resultados & 2.153 \\ \hline
+    Python (\texttt{src/hedonic}) & classe \texttt{Game} (interface pública), métricas de avaliação (\texttt{hedonic.metrics}) e linha de comando dos experimentos & --- \\ \hline
+  \end{tabularx}
+  \fonte{Elaborado pelo autor (2026), a partir do código do pacote (versão 2.0.0). Linhas contadas nos arquivos \texttt{.c} e \texttt{.h}.}
+\end{quadro}
+
+% ===========================================================================
+\section{Interface}
+\label{sec:interface}
+% ===========================================================================
+
+O usuário envolve um grafo da igraph na classe \texttt{Game} e chama o método \texttt{community\_hedonic}. O parâmetro \texttt{max\_memberships} é o teto $M$ da Definição~\ref{def:jogo}: com $M = 1$ o resultado é uma partição (\texttt{VertexClustering}); com $M > 1$, uma cobertura (\texttt{VertexCover}). O Quadro~\ref{qua:exemplo} mostra o uso no clube de caratê de Zachary.
+
+\begin{quadro}[htb]
+  \caption{Uso do pacote \texttt{hedonic}}
+  \label{qua:exemplo}
+  \centering
+\begin{lstlisting}
+import igraph as ig
+from hedonic import Game
+
+g = ig.Graph.Famous("Zachary")
+h = Game(g)
+particao = h.community_hedonic(max_memberships=1, seed=0)
+cobertura = h.community_hedonic(max_memberships=2, seed=0)
+cobertura._hedonic_provenance["equilibrium_slack"]   # ~1e-15
+\end{lstlisting}
+  \fonte{Elaborado pelo autor (2026).}
+\end{quadro}
+
+Os demais parâmetros são a resolução $\gamma$ (\texttt{resolution}, cujo padrão é a densidade ponderada do grafo, isto é, o peso total das arestas dividido pelo número de pares de vértices), os pesos das arestas e dos vértices ($A_{uw}$ e $n_v$), a semente do gerador aleatório (\texttt{seed}), um estado inicial (\texttt{initial\_membership}, cujo padrão é cada vértice em uma comunidade própria), a permissão para que um vértice forme uma comunidade sozinho (\texttt{allow\_isolation}) e limites opcionais para o número total de comunidades. Não há número de iterações, tolerância ou critério de parada a ajustar: toda chamada executa até atingir um equilíbrio. O resultado traz um registro de proveniência com os parâmetros efetivos, as versões e a folga de equilíbrio (Seção~\ref{sec:certificados}).
+
+% ===========================================================================
+\section{A dinâmica de melhor resposta}
+\label{sec:dinamica}
+% ===========================================================================
+
+O núcleo executa a dinâmica de melhor resposta do Corolário~\ref{cor:convergencia}, visitando um vértice por vez:
+
+\begin{enumerate}
+  \item \emph{Início}: todos os vértices entram em uma fila FIFO, em ordem aleatória (embaralhamento de Fisher--Yates). Cada vértice aparece na fila no máximo uma vez.
+  \item \emph{Visita}: para o vértice $v$ retirado da fila, o núcleo calcula os ganhos $g_c(v)$ da Equação~\eqref{eq:ganho} das comunidades candidatas: as de $v$ e as de seus vizinhos, acumuladas em um vetor esparso ao percorrer as arestas de $v$, e um rótulo livre, quando permitido. Comunidades sem vizinhos de $v$ só são consultadas quando podem vencer (resolução negativa, isolamento proibido ou limites de contagem), por meio de um heap de comunidades ordenado pela massa $S_c$, sem percorrer todas as comunidades.
+  \item \emph{Melhor resposta}: os ganhos são ordenados e, pelo Lema~\ref{lem:prefixo}, o melhor conjunto é o prefixo que maximiza a soma dividida pela raiz do tamanho, com no máximo $M$ comunidades. Em partições, é simplesmente a comunidade de maior ganho.
+  \item \emph{Movimento}: se a melhor resposta for certamente melhor que o conjunto atual (Seção~\ref{sec:certificados}), $v$ passa a ela; as massas $S_c$ das comunidades afetadas são atualizadas e os vizinhos de $v$ voltam à fila (em partições, apenas os que estão fora da nova comunidade de $v$; os demais são revistos na varredura final). Caso contrário, $v$ é marcado com o número atual de movimentos.
+  \item \emph{Varredura final}: quando a fila esvazia, os vértices cuja marca é anterior ao último movimento voltam à fila, em nova ordem aleatória. Quando não há nenhum, todo vértice foi visitado sem se mover depois do último movimento, no estado final: a cobertura é um equilíbrio, e a chamada termina.
+\end{enumerate}
+
+O custo de uma visita é dominado pelo cálculo e pela ordenação dos ganhos, em $O(d_v M \log(d_v M))$ (Seção~\ref{sec:melhor-resposta}). A nova ordem aleatória a cada varredura tem efeito prático importante. Na rede completa do YouTube, uma comunidade grande, no limiar de densidade, alternava a entrada e a saída de membros a cada movimento; com ordem fixa, a chamada levava de 11 a 18 minutos, e com ordem renovada a cada varredura passou a levar menos de 5 segundos \cite{hedonic}.
+
+% ===========================================================================
+\section{Movimentos certificados}
+\label{sec:certificados}
+% ===========================================================================
+
+O Corolário~\ref{cor:convergencia} supõe aritmética exata: cada movimento aumenta $\Phi$ estritamente. Em ponto flutuante, um ganho calculado positivo pode corresponder a um ganho exato nulo ou negativo, e uma sequência de movimentos assim pode ciclar. O núcleo evita esse problema acompanhando cada utilidade com um \emph{limite rigoroso} do seu erro de arredondamento, derivado do modelo padrão da norma IEEE 754 (precisão dupla, arredondamento ao mais próximo, unidade de arredondamento $u = 2^{-53}$) e calculado com arredondamento para cima, de modo que nunca é menor que o erro que limita. Um vértice só se move quando
+\begin{equation*}
+  d - e > 0,
+\end{equation*}
+em que $d$ é a melhoria calculada e $e$ é a soma dos limites de erro das duas utilidades comparadas. Assim, a melhoria exata de todo movimento é pelo menos $d - e > 0$, o potencial exato aumenta a cada movimento, nenhum estado se repete e a execução termina pelo mesmo argumento do Corolário~\ref{cor:convergencia}, sem limite de iterações nem tolerância.
+
+Três recursos mantêm o custo baixo. As massas $S_c$ são somas em precisão dupla-dupla, atualizadas com o algoritmo TwoSum e recalculadas do zero quando o erro acumulado passa de $16u$ da massa. Cada visita calcula primeiro um limite grosseiro e barato, que decide a maioria dos casos: nas redes completas DBLP e Amazon, menos de 1\% das visitas precisa dos limites completos \cite{hedonic}. E, com pesos unitários em partições, as somas são inteiras e exatas, com limite de erro nulo.
+
+Ao terminar, o núcleo reporta a \emph{folga de equilíbrio}: nenhum desvio unilateral aumenta a utilidade exata de um vértice em mais do que a folga vezes o peso total das arestas. Em partições com pesos unitários e resolução 0, 1/2 ou 1, a aritmética é exata, a folga é zero e o resultado é um equilíbrio de Nash exato. Em coberturas, as intensidades $1/\sqrt{k}$ são arredondadas e a folga é um número positivo muito pequeno: cerca de $10^{-15}$ no clube de caratê de Zachary e $10^{-17}$ nas redes completas DBLP e Amazon \cite{hedonic}. Um verificador independente, sem fila nem histórico de visitas, recalcula todas as massas e todos os desvios de cada vértice e confirma que nenhum desvio supera a folga; os testes do pacote, além disso, reproduzem trajetórias completas em aritmética exata (frações racionais para partições e decimais com pelo menos 80 dígitos para coberturas).
+
+Na versão usada nos experimentos, executada em 11 de novembro de 2026 na máquina dos experimentos (x86\_64, com a instrução FMA), a suíte de testes do núcleo em C, compilada com verificadores de memória e de comportamento indefinido, fez 27.140 verificações sem falhas. Entre elas, 1.500 coberturas e 1.441 partições de jogos aleatórios foram conferidas por força bruta, e nenhuma estava fora do equilíbrio; o verificador independente examinou 13.225 vértices desses jogos e não encontrou desvio que superasse a folga. A suíte de testes em Python (excluídos os testes da linha de comando dos experimentos) teve 184 testes aprovados e 5 ignorados.
+
+% ===========================================================================
+\section{Reprodutibilidade}
+\label{sec:reprodutibilidade}
+% ===========================================================================
+
+O núcleo não usa threads, fixa a ordem de todas as somas e só usa operações que a norma IEEE 754 exige que sejam corretamente arredondadas: as quatro operações, a raiz quadrada e a multiplicação-adição fundida (FMA). Onde o processador não oferece FMA, o pacote usa uma implementação própria, em aritmética inteira, com o mesmo arredondamento. Com a mesma entrada e a mesma semente, os resultados são idênticos bit a bit em todas as plataformas para as quais o pacote é distribuído, e a semente reproduz a sequência do gerador \texttt{random.Random} do Python. Nos experimentos (Capítulo~\ref{cap:avaliacao}), cada registro guarda a versão do pacote e o resumo SHA-256 do núcleo compilado.
+
+% ===========================================================================
+\section{Relação com o algoritmo de Leiden}
+\label{sec:relacao-leiden}
+% ===========================================================================
+
+O núcleo executa apenas a movimentação local, que é a primeira fase dos algoritmos de Louvain e de Leiden \cite{blondel2008,traag2019} e, como mostraram \citeonline{felipe2025physa}, a dinâmica de melhor resposta do jogo. As fases de refinamento e de agregação não são executadas. Com isso, as garantias do Capítulo~\ref{cap:proposta} se aplicam diretamente ao que o código executa: o resultado é um equilíbrio do jogo, alcançado a partir do estado inicial, e não necessariamente a cobertura de maior qualidade.
+
+Uma implementação anterior estendia o próprio algoritmo de Leiden da biblioteca igraph. Para reaproveitar o refinamento e a agregação, que só operam sobre partições, cada par (vértice, comunidade) se tornava um \emph{token} com peso $n_v/\sqrt{k_v}$; o grafo de tokens é disjunto por construção, o Leiden original roda sobre ele e, ao final, os tokens de um mesmo vértice são projetados de volta em seus pertencimentos.
+% TODO(autor): explicar por que a versão atual deixou a fase multinível
+% (confirmar o motivo com o L. L. Felipe e o orientador) e citar o fork da
+% igraph, se for mantido no texto.

@@ -26,7 +26,7 @@ em que $e_c$ é o número de arestas internas e $n_c$ o número de vértices da 
 
 \subsection{O algoritmo de Leiden}
 
-O algoritmo de Louvain \cite{blondel2008} otimiza funções de qualidade alternando duas fases: a movimentação local de vértices e a agregação de comunidades. \citeonline{traag2019} mostraram que ele pode gerar comunidades desconexas e propuseram o algoritmo de Leiden, que acrescenta uma fase de refinamento, garante comunidades conectadas e aceita o CPM. A implementação do Leiden na biblioteca igraph é a que este trabalho estende. O artigo, de acesso aberto, também é a descrição mais clara do algoritmo.
+O algoritmo de Louvain \cite{blondel2008} otimiza funções de qualidade alternando duas fases: a movimentação local de vértices e a agregação de comunidades. \citeonline{traag2019} mostraram que ele pode gerar comunidades desconexas e propuseram o algoritmo de Leiden, que acrescenta uma fase de refinamento, garante comunidades conectadas e aceita o CPM. Na fase de movimentação local, cada vértice vai para a comunidade que mais aumenta a qualidade; é essa dinâmica de melhor resposta que \citeonline{felipe2025physa} interpretam como jogo e que este trabalho estende, sem as fases de agregação e refinamento. O artigo, de acesso aberto, também é a descrição mais clara do algoritmo.
 
 \subsection{Teoria dos jogos e jogos hedônicos}
 
@@ -71,7 +71,7 @@ A avaliação usa as comunidades de referência das redes do SNAP \cite{yang2012
     \citeonline{reichardt2006}       & Hamiltoniano de Potts e resolução $\gamma$   &  2.043 & aberto   & R, I \\ \hline
     \citeonline{traag2011}           & CPM (função estendida no TCC)                &    353 & aberto   & R \\ \hline
     \citeonline{blondel2008}         & Louvain: movimentação local e agregação      & 21.291 & aberto   & R, I \\ \hline
-    \citeonline{traag2019}           & Leiden (algoritmo estendido no TCC)          &  5.604 & aberto   & R, I, A \\ \hline
+    \citeonline{traag2019}           & Leiden: movimentação local (estendida no TCC) &  5.604 & aberto   & R, I, A \\ \hline
     \citeonline{nash1950}            & Equilíbrio de Nash (critério de solução)     &  7.554 & aberto   & R, I \\ \hline
     \citeonline{monderer1996}        & Jogos potenciais e convergência              &  3.615 & restrito & R, I \\ \hline
     \citeonline{dreze1980}           & Origem dos jogos hedônicos                   &    406 & restrito & I \\ \hline
@@ -101,7 +101,7 @@ A avaliação usa as comunidades de referência das redes do SNAP \cite{yang2012
 
 A formulação inicial do problema era ``estender o algoritmo de Leiden para encontrar comunidades sobrepostas''. A fundamentação mostrou duas coisas. Primeiro, o que distingue \citeonline{felipe2025physa} é a propriedade de jogo potencial, que garante equilíbrio e convergência \cite{monderer1996}; portanto, é o \emph{jogo} que precisa ser estendido, e não apenas o algoritmo. Segundo, somar o termo da Equação~\eqref{eq:cpm} para cada comunidade de uma cobertura cria uma patologia: duplicar uma comunidade de qualidade positiva aumenta a função. Por isso, a extensão precisa controlar os pertencimentos, como faz o método COPRA ao limitar o número de rótulos por vértice \cite{gregory2010}.
 
-O problema foi então reformulado: \emph{propor uma extensão do jogo hedônico potencial do CPM para coberturas que preserve a equivalência entre ganho individual e ganho global, controle a proliferação de pertencimentos e possa ser executada pelo algoritmo de Leiden, avaliando-a em redes com comunidades de referência}.
+O problema foi então reformulado: \emph{propor uma extensão do jogo hedônico potencial do CPM para coberturas que preserve a equivalência entre ganho individual e ganho global, controle a proliferação de pertencimentos e possa ser executada por uma dinâmica de movimentação local, como a do algoritmo de Leiden, avaliando-a em redes com comunidades de referência}.
 
 \subsection{String de busca}
 \label{sec:protocolo}
@@ -158,4 +158,4 @@ Esses trabalhos mostram que tratar vértices como agentes é viável e competiti
 
 \textbf{Métodos de referência sem teoria dos jogos.} A percolação de cliques \cite{palla2005} e os métodos COPRA \cite{gregory2010}, SLPA \cite{xie2011}, OSLOM \cite{lancichinetti2011}, DEMON \cite{coscia2012}, BigCLAM \cite{yang2013} e \emph{ego-splitting} \cite{epasto2017} são precisos e escaláveis e servirão de base de comparação. Nenhum deles, porém, interpreta a cobertura como equilíbrio, e todos reproduzem mal propriedades da sobreposição, como o número de vértices sobrepostos \cite{vieira2020}.
 
-Na busca realizada, não foi encontrado trabalho que formule a detecção de comunidades sobrepostas como um jogo hedônico potencial derivado do CPM: as buscas S4 e S5 não retornaram nenhum trabalho com pertencimentos múltiplos. Essa é a lacuna que este TCC pretende preencher: estender o jogo de \citeonline{felipe2025physa} para coberturas, preservando a equivalência entre ganho individual e ganho global, executando a dinâmica no Leiden e avaliando o resultado com as métricas e os dados de referência da Seção~\ref{sec:fundamentacao}.
+Na busca realizada, não foi encontrado trabalho que formule a detecção de comunidades sobrepostas como um jogo hedônico potencial derivado do CPM: as buscas S4 e S5 não retornaram nenhum trabalho com pertencimentos múltiplos. Essa é a lacuna que este TCC pretende preencher: estender o jogo de \citeonline{felipe2025physa} para coberturas, preservando a equivalência entre ganho individual e ganho global, executando a dinâmica de melhor resposta no pacote \texttt{hedonic} \cite{hedonic} e avaliando o resultado com as métricas e os dados de referência da Seção~\ref{sec:fundamentacao}.

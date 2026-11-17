@@ -1,0 +1,186 @@
+% Capítulo 5 — Avaliação experimental (rascunho v0.2: metodologia; resultados pendentes)
+% Os experimentos são a fila "paper" do pacote hedonic 2.0 (hedonic run queue paper),
+% em execução desde 11/11/2026; os resultados entram nas Seções 5.6 a 5.9.
+
+\chapter{Avaliação experimental}
+\label{cap:avaliacao}
+
+Este capítulo avalia o jogo do Capítulo~\ref{cap:proposta}, executado pelo pacote descrito no Capítulo~\ref{cap:implementacao}.\footnote{A redação preliminar deste capítulo contou com o apoio do assistente de IA Claude (Anthropic), a partir das configurações dos experimentos do pacote. O conteúdo foi revisado pelo autor.} Os experimentos procuram responder a cinco perguntas:
+
+\begin{alineas}
+  \item \emph{Precisão}: quão próximas das comunidades de referência estão as coberturas encontradas, em comparação com métodos de referência?
+  \item \emph{Custo}: quanto tempo e memória a detecção consome?
+  \item \emph{Estabilidade}: as coberturas encontradas e as próprias comunidades de referência são estáveis, no sentido do jogo, e em que faixa de resolução?
+  \item \emph{Dependência do estado inicial}: quanto a qualidade do equilíbrio depende do ponto de partida da dinâmica?
+  \item \emph{Sobreposição controlada}: como o método se comporta quando a quantidade de sobreposição e a mistura entre comunidades são conhecidas?
+\end{alineas}
+
+As Seções~\ref{sec:redes} a~\ref{sec:ambiente} descrevem as redes, as métricas, os métodos de referência, a calibração e o protocolo. As Seções~\ref{sec:res-precisao} a~\ref{sec:res-sintetico} apresentam os resultados, e a Seção~\ref{sec:ameacas} discute as ameaças à validade.
+
+% ===========================================================================
+\section{Redes e comunidades de referência}
+\label{sec:redes}
+% ===========================================================================
+
+Os experimentos usam cinco redes do repositório SNAP com comunidades de referência \cite{yang2012,snap}: a rede de coautoria DBLP, a rede de copurchase da Amazon e as redes sociais YouTube, Friendster e LiveJournal. Cada rede vem com duas coberturas de referência: \emph{top5000}, com as 5.000 comunidades de melhor qualidade segundo \citeonline{yang2012}, e \emph{all}, com todas. Um \emph{par} é uma rede com uma de suas coberturas. São usados oito pares: os cinco \emph{top5000} e os \emph{all} de DBLP, Amazon e YouTube. As coberturas completas de Friendster e LiveJournal e a rede Orkut ficam fora, por limitação de recursos computacionais.
+
+Em cada par, todos os métodos rodam sobre o subgrafo induzido pelos vértices da cobertura de referência, e as comunidades encontradas são comparadas com as comunidades de referência de pelo menos três vértices. A Tabela~\ref{tab:redes} resume os pares.
+
+\begin{table}[htb]
+  \caption{Pares rede/cobertura usados nos experimentos}
+  \label{tab:redes}
+  \centering
+  \footnotesize
+  \begin{tabular}{lrrrrr}
+    \toprule
+    \textbf{Par} & \textbf{Vértices} & \textbf{Arestas} & \textbf{Comunidades} & \textbf{Sobrepostos} & \textbf{Pertenc./vértice} \\
+    \midrule
+    DBLP top5000        &  93.432 &  335.520 &  5.000 & 14,9\% & 1,20 \\
+    Amazon top5000      &  16.716 &   48.739 &  5.000 & 81,0\% & 4,04 \\
+    YouTube top5000     &  39.841 &  224.235 &  3.355 & 32,1\% & 1,86 \\
+    Friendster top5000  &     --- &      --- &  5.000 &  5,8\% & 1,06 \\
+    LiveJournal top5000 &  84.438 & 1.521.988 &  5.000 & 37,2\% & 1,65 \\
+    DBLP all            & 260.998 &  950.059 & 13.477 & 42,5\% & 2,76 \\
+    Amazon all          & 317.194 &  872.935 & 75.149 & 95,1\% & 7,16 \\
+    YouTube all         &  52.675 &  318.432 &  8.385 & 37,6\% & 2,40 \\
+    \bottomrule
+  \end{tabular}
+  \fonte{Elaborado pelo autor (2026), a partir dos dados do SNAP \cite{snap}. Vértices e arestas: subgrafo induzido pela cobertura. Comunidades: as de pelo menos três vértices; sobrepostos e pertencimentos médios calculados sobre os vértices dessas comunidades.}
+\end{table}
+% TODO(autor): preencher vértices e arestas de Friendster e LiveJournal top5000
+% (aparecem no worker.log da calibração, linha "== tune ...").
+
+A sobreposição das referências varia muito entre os pares: de 5,8\% dos vértices em Friendster \emph{top5000} a 95,1\% em Amazon \emph{all}, onde cada vértice está, em média, em mais de sete comunidades. Esses valores contrastam com a observação de \citeonline{xie2013} de que, em redes reais, menos de 30\% dos vértices são sobrepostos, e mostram que o teto de pertencimentos $M$ precisa ser escolhido por par.
+
+% ===========================================================================
+\section{Métricas}
+\label{sec:metricas}
+% ===========================================================================
+
+Cada cobertura encontrada é comparada com a de referência por três métricas, todas com valor máximo 1:
+
+\begin{alineas}
+  \item \emph{F1 por melhor correspondência}: cada comunidade encontrada é associada à comunidade de referência com que tem maior F1, e vice-versa; a métrica é a média das duas direções. É a métrica principal, usada também na calibração;
+  \item \emph{NMI para coberturas} (ONMI), na versão de \citeonline{lancichinetti2009njp};
+  \item \emph{índice Omega} \cite{collins1988}, que compara, para pares de vértices, o número de comunidades que compartilham nas duas coberturas. Por ser quadrático no número de vértices, é estimado a partir de uma amostra de 100.000 pares, com semente fixa.
+\end{alineas}
+
+Comunidades idênticas são consideradas uma só antes da comparação. Além das métricas de precisão, são registrados o tempo e o pico de memória de cada execução, o número de comunidades, a fração de vértices sobrepostos e a folga de equilíbrio (Seção~\ref{sec:certificados}).
+% TODO(autor): a revisão (Seção 2.1.5) cita a correção de McDaid et al. (2011)
+% para a NMI; o pacote usa a versão LFK. Ajustar a revisão ou calcular as duas.
+
+% ===========================================================================
+\section{Métodos de referência}
+\label{sec:baselines}
+% ===========================================================================
+
+O método proposto é comparado com oito métodos de detecção de comunidades sobrepostas, de famílias diferentes, resumidos no Quadro~\ref{qua:baselines}. Dois deles também tratam a detecção como jogo (CoDeSEG e NcGame), o que permite comparar a proposta com a linha de trabalhos relacionados da Seção~\ref{sec:relacionados}.
+
+\begin{quadro}[htb]
+  \caption{Métodos de referência}
+  \label{qua:baselines}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|L{2.6cm}|Y|L{2.2cm}|L{3.2cm}|}
+    \hline
+    \textbf{Método} & \textbf{Abordagem} & \textbf{Execuções} & \textbf{Parâmetros} \\ \hline
+    CoDeSEG \cite{xian2025}            & jogo potencial de entropia estrutural & 1 (determinístico) & publicados \\ \hline
+    NcGame \cite{ferdowsi2022}         & jogo não cooperativo & 1 (determinístico) & publicados \\ \hline
+    Ego-Splitting \cite{epasto2017}    & divisão de vértices pela rede de ego & 10 sementes & publicados \\ \hline
+    FOX \cite{lyu2020,garrels2023}     & heurística de triângulos (implementação LazyFox) & 1 (determinístico) & $\theta$ calibrado \\ \hline
+    CliquePerc \cite{palla2005}        & percolação de cliques & 1 (determinístico) & $k$ calibrado \\ \hline
+    ANGEL \cite{rossetti2020}          & agregação de comunidades de ego & 10 sementes & $\phi$ calibrado \\ \hline
+    BigCLAM \cite{yang2013}            & fatoração de matriz não negativa & 1 (determinístico) & $K$ calibrado \\ \hline
+    NEO-K-Means \cite{whang2015}       & $k$-médias com sobreposição & 1 (determinístico) & $K$ calibrado \\ \hline
+  \end{tabularx}
+  \fonte{Elaborado pelo autor (2026). Os métodos determinísticos devolvem a mesma cobertura para qualquer semente nas configurações usadas, o que foi verificado executando-os duas vezes.}
+\end{quadro}
+% TODO(autor): confirmar que o NcGame do repositório do CoDeSEG corresponde a
+% Ferdowsi e Aghababaei Samani (2022).
+
+% ===========================================================================
+\section{Calibração}
+\label{sec:calibracao}
+% ===========================================================================
+
+O método proposto tem dois parâmetros: a resolução $\gamma$ e o teto de pertencimentos $M$. Eles são escolhidos por par, no subgrafo do par, maximizando o F1 em relação à cobertura de referência. A busca tem três etapas:
+
+\begin{enumerate}
+  \item com $M = 32$, uma busca pela razão áurea sobre $\log \gamma$ no intervalo $[\rho_{\mathrm{in}}/32, \rho_{\mathrm{in}}]$, em que $\rho_{\mathrm{in}}$ é a mediana da densidade interna das comunidades de referência, limitada à densidade do grafo por baixo e a 0,9 por cima, com no máximo 14 avaliações; uma avaliação adicional em $\gamma = 0{,}999$ testa o regime de cliques;
+  \item até três rodadas alternando a escolha de $M$ (dobrando ou reduzindo o teto enquanto o F1 melhora mais que 0,002, com $M \leq 128$) e uma nova busca de $\gamma$ no teto escolhido;
+  \item a confirmação do par $(\gamma, M)$ escolhido com cinco sementes.
+\end{enumerate}
+
+Os parâmetros dos métodos de referência são calibrados \emph{sem} as comunidades de referência: o tamanho de clique $k$ do CliquePerc, o limiar de parada $\theta$ do FOX (entre os dois valores publicados), o limiar $\phi$ do ANGEL e o número de comunidades $K$ do BigCLAM e do NEO-K-Means são escolhidos por critérios internos, com até oito avaliações e quatro horas por par e método; os demais métodos usam os valores publicados por seus autores. Quando a busca de um par não termina, o par recebe os parâmetros do par calibrado mais próximo, e isso é registrado. Essa assimetria entre as calibrações é discutida na Seção~\ref{sec:ameacas}.
+
+% ===========================================================================
+\section{Protocolo}
+\label{sec:protocolo-exp}
+% ===========================================================================
+
+Os experimentos são executados pela fila \texttt{paper} do pacote, em seis etapas:
+
+\begin{enumerate}
+  \item \emph{calibração do método proposto} (Seção~\ref{sec:calibracao});
+  \item \emph{calibração dos métodos de referência} (Seção~\ref{sec:calibracao});
+  \item \emph{redes sintéticas}: 640 grafos de 200 vértices gerados pelo modelo LFR, com sobreposição plantada depois da geração: oito valores do parâmetro de mistura $\mu$ (de 0,1 a 0,8), oito frações de vértices sobrepostos (de 5\% a 40\%, cada um em duas comunidades) e dez sementes por combinação; o método roda com $M = 2$ e a resolução igual à densidade do grafo;
+  \item \emph{dependência do estado inicial}: em cada par, a dinâmica parte da cobertura de referência corrompida por trocas de pertencimentos que preservam os graus, em nove níveis (de 0 a 100\% dos pertencimentos trocados, mais um início aleatório), com dez sementes por nível, nos parâmetros calibrados;
+  \item \emph{estabilidade das referências}: em cada par, verifica-se para que resoluções a cobertura de referência é um equilíbrio do jogo e, partindo dela, quanto a dinâmica a altera;
+  \item \emph{comparação}: em cada par, o método proposto e os oito métodos de referência, um de cada vez (para que tempo e memória sejam comparáveis), com dez sementes para os métodos aleatorizados e uma execução para os determinísticos, com limite de uma hora por execução. Cada cobertura salva passa por uma auditoria de estabilidade.
+\end{enumerate}
+
+Os resultados são reportados como média e desvio-padrão sobre as sementes. Cada registro guarda a versão do pacote, o resumo do núcleo compilado e os parâmetros, e uma execução interrompida é retomada sem refazer o que já terminou.
+% TODO(autor): a revisão (Seção 2.1.5) promete o benchmark LFR com sobreposição de
+% Lancichinetti e Fortunato (2009); a etapa 3 usa LFR do NetworkX com
+% sobreposição plantada depois, que não é o mesmo gerador. Ajustar o texto da
+% revisão ou acrescentar o LFR canônico.
+
+% ===========================================================================
+\section{Ambiente}
+\label{sec:ambiente}
+% ===========================================================================
+
+Os experimentos rodam em um computador com processador x86\_64 de 16 núcleos lógicos, no Linux do Subsistema do Windows para Linux (WSL2), com o pacote \texttt{hedonic} 2.0.0 (núcleo \texttt{f504c82c877e}), python-igraph 1.0.0 e Python 3.12.10. O número de processos paralelos foi limitado para manter a memória livre acima de 10\%; segundo a documentação do pacote, isso muda apenas o tempo total, e não os resultados.
+% TODO(autor): registrar a memória disponível ao WSL na execução final
+% (15,8 GB inicialmente; 26 GB após o ajuste do .wslconfig) e o modelo do processador.
+
+% ===========================================================================
+\section{Precisão}
+\label{sec:res-precisao}
+% ===========================================================================
+
+\textit{A preencher com os resultados da etapa de comparação: F1, ONMI e Omega por par e método (média e desvio-padrão).}
+
+% ===========================================================================
+\section{Custo computacional}
+\label{sec:res-custo}
+% ===========================================================================
+
+\textit{A preencher: tempo e pico de memória por par e método.}
+
+% ===========================================================================
+\section{Estabilidade e estado inicial}
+\label{sec:res-estabilidade}
+% ===========================================================================
+
+\textit{A preencher com as etapas de estabilidade das referências e de dependência do estado inicial, e com as auditorias das coberturas da comparação.}
+
+% ===========================================================================
+\section{Redes sintéticas}
+\label{sec:res-sintetico}
+% ===========================================================================
+
+\textit{A preencher: F1 em função de $\mu$ e da fração de vértices sobrepostos (mapa de calor).}
+
+% ===========================================================================
+\section{Ameaças à validade}
+\label{sec:ameacas}
+% ===========================================================================
+
+\begin{alineas}
+  \item \emph{Calibração assimétrica}: os parâmetros do método proposto são escolhidos olhando as comunidades de referência (no objetivo e no intervalo de busca de $\gamma$), enquanto os dos métodos de referência são escolhidos sem elas. A comparação, portanto, favorece o método proposto e mede o melhor que ele alcança com parâmetros bem escolhidos, e não o desempenho sem informação prévia;
+  \item \emph{referências como aproximação}: as comunidades do SNAP são grupos criados pelos usuários, categorias de produtos ou conferências, e não uma estrutura verdadeira da rede \cite{fortunato2016}; um método pode encontrar comunidades legítimas que não coincidem com elas;
+  \item \emph{equilíbrio local}: a dinâmica alcança um equilíbrio a partir do seu estado inicial, e não a cobertura de maior qualidade; sementes diferentes podem levar a equilíbrios diferentes, o que é medido pelas dez sementes;
+  \item \emph{redes sintéticas}: o gerador usado planta a sobreposição depois de gerar um grafo LFR, e não é o benchmark LFR com sobreposição de \citeonline{lancichinetti2009lfr};
+  \item \emph{escopo}: por limitação de memória, as coberturas completas de Friendster e LiveJournal e a rede Orkut não foram usadas.
+\end{alineas}

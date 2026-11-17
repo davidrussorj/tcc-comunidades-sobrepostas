@@ -1,0 +1,252 @@
+% Capítulo 3 — Proposta (rascunho v0.2)
+% TODO(autor): a formulação deste capítulo (intensidade 1/sqrt(k), lema do
+% prefixo, barreira de entrada) foi apresentada nos slides de julho/2026
+% (D. Cubric, D. Nocito, L. de Barros) e é a implementada no pacote hedonic
+% (L. L. Felipe). Deixar explícito no texto quem propôs o quê, conforme
+% combinado com o orientador.
+
+\chapter{Proposta}
+\label{cap:proposta}
+
+Este capítulo formula a extensão do jogo hedônico do CPM para coberturas.\footnote{A redação preliminar deste capítulo e das demonstrações contou com o apoio do assistente de IA Claude (Anthropic). O conteúdo foi revisado pelo autor.} A Seção~\ref{sec:caso-disjunto} reescreve o CPM como uma soma sobre pares de vértices, forma que torna a propriedade de jogo potencial imediata. A Seção~\ref{sec:extensao-ingenua} mostra por que somar o CPM sobre as comunidades de uma cobertura não basta. As Seções~\ref{sec:intensidade} a~\ref{sec:potencial} definem a intensidade de participação, a função de qualidade e o jogo, e demonstram que ele é um jogo potencial exato. A Seção~\ref{sec:melhor-resposta} obtém a melhor resposta de cada vértice em forma fechada, a Seção~\ref{sec:controle} reúne os mecanismos que controlam os pertencimentos e a Seção~\ref{sec:por-que-raiz} justifica a escolha da intensidade $1/\sqrt{k}$.
+
+% ===========================================================================
+\section{O caso disjunto como soma sobre pares}
+\label{sec:caso-disjunto}
+% ===========================================================================
+
+Seja $G = (V, E)$ um grafo não direcionado com pesos simétricos $A_{uw} = A_{wu} \geq 0$ nas arestas ($A_{uw} = 0$ quando $u$ e $w$ não são adjacentes, e $A_{vv} = 0$) e pesos $n_v > 0$ nos vértices. No caso usual, $A_{uw} \in \{0, 1\}$ e $n_v = 1$. Em uma partição, $\sigma_v$ é a comunidade do vértice $v$. A qualidade do CPM (o simétrico da Equação~\eqref{eq:cpm}) pode ser escrita como uma soma sobre pares de vértices:
+\begin{equation}
+  Q(\sigma) = \sum_{u < w} \left( A_{uw} - \gamma\, n_u n_w \right) \delta(\sigma_u, \sigma_w).
+  \label{eq:cpm-pares}
+\end{equation}
+Com pesos unitários, $\sum_{u<w} A_{uw}\,\delta(\sigma_u,\sigma_w) = \sum_c e_c$ e $\sum_{u<w} \delta(\sigma_u,\sigma_w) = \sum_c \binom{n_c}{2}$, de modo que $Q = -\mathcal{H}_{\mathrm{CPM}}$. Cada par de vértices na mesma comunidade contribui com $+1$ se for adjacente e com $-\gamma$ sempre; por isso $\gamma$ atua como limiar de densidade.
+
+A utilidade do vértice $v$ é a parte de $Q$ que envolve $v$:
+\begin{equation*}
+  u_v(\sigma) = \sum_{w \neq v} \left( A_{vw} - \gamma\, n_v n_w \right) \delta(\sigma_v, \sigma_w),
+\end{equation*}
+que, com pesos unitários, coincide com o potencial $\varphi_v^{\gamma}(\sigma_v)$ da Equação~\eqref{eq:potencial-no}. Quando $v$ muda de comunidade, só os termos de $Q$ que contêm $v$ se alteram, e eles somam exatamente $u_v$; portanto o ganho de $v$ é igual ao ganho de $Q$, e $Q$ é um potencial exato no sentido da Equação~\eqref{eq:potencial}. A extensão proposta preserva esse argumento: basta trocar $\delta(\sigma_u, \sigma_w)$ por uma medida de afinidade entre vértices que pertencem a várias comunidades.
+
+% ===========================================================================
+\section{Por que somar o CPM sobre uma cobertura não basta}
+\label{sec:extensao-ingenua}
+% ===========================================================================
+
+Em uma cobertura, $\sigma_v$ passa a ser um \emph{conjunto} de comunidades. A extensão mais direta soma o CPM sobre todas as comunidades, o que equivale a trocar $\delta(\sigma_u,\sigma_w)$ por $|\sigma_u \cap \sigma_w|$ na Equação~\eqref{eq:cpm-pares}. Essa extensão tem três problemas, que guiam a formulação deste capítulo:
+
+\begin{alineas}
+  \item \emph{Dupla contagem (problema A)}: um par de vértices que compartilha duas comunidades é contado duas vezes. Duplicar uma comunidade de qualidade positiva aumenta a função, como antecipado na Seção~\ref{sec:revisao-problema};
+  \item \emph{Proliferação de pertencimentos (problema B)}: como o valor de cada comunidade para $v$ se soma aos demais, a melhor resposta de $v$ é entrar em \emph{todas} as comunidades de ganho positivo;
+  \item \emph{Perda do potencial (problema C)}: correções \emph{ad hoc}, como penalidades por pertencimento que não vêm da função global ou limiares de entrada arbitrários, quebram a igualdade entre ganho individual e ganho global, e com ela a garantia de convergência \cite{monderer1996}.
+\end{alineas}
+
+A correção, portanto, precisa estar na própria função de qualidade: a utilidade de cada vértice deve continuar sendo a parte da função que o envolve.
+
+% ===========================================================================
+\section{Intensidade de participação}
+\label{sec:intensidade}
+% ===========================================================================
+
+\begin{definicao}[Cobertura e intensidade]
+  Seja $\mathcal{L}$ um conjunto finito de rótulos de comunidades, com $|\mathcal{L}| > |V|\,M$, e seja $M \geq 1$ o número máximo de pertencimentos por vértice. Uma \emph{cobertura} é uma família $\sigma = (\sigma_v)_{v \in V}$ com $\sigma_v \subseteq \mathcal{L}$ e $1 \leq |\sigma_v| \leq M$. Sejam $k_v = |\sigma_v|$ e
+  \begin{equation}
+    f_v^c =
+    \begin{cases}
+      1/\sqrt{k_v}, & c \in \sigma_v, \\
+      0, & c \notin \sigma_v,
+    \end{cases}
+    \label{eq:intensidade}
+  \end{equation}
+  a \emph{intensidade} com que $v$ participa da comunidade $c$. A \emph{afinidade} entre $u$ e $w$ é o produto interno dos vetores $f_u = (f_u^c)_{c \in \mathcal{L}}$ e $f_w$:
+  \begin{equation}
+    \kappa_{uw} = \sum_{c \in \mathcal{L}} f_u^c f_w^c = \frac{|\sigma_u \cap \sigma_w|}{\sqrt{k_u k_w}}.
+    \label{eq:afinidade}
+  \end{equation}
+\end{definicao}
+
+A condição $|\mathcal{L}| > |V|\,M$ garante que sempre exista um rótulo livre, ou seja, que um vértice sempre possa formar uma comunidade nova. A intensidade funciona como um orçamento de atenção: um vértice em $k$ comunidades distribui sua participação entre elas, e cada uma recebe menos quanto mais comunidades ele tem.
+
+\begin{lema}
+  \label{lem:afinidade}
+  Para toda cobertura e todos $u, w \in V$: (i) $\lVert f_v \rVert_2 = 1$; (ii) $0 \leq \kappa_{uw} \leq 1$, com $\kappa_{uw} = 1$ se e somente se $\sigma_u = \sigma_w$; (iii) se $k_u = k_w = 1$, então $\kappa_{uw} = \delta(\sigma_u, \sigma_w)$.
+\end{lema}
+
+\begin{proof}
+  (i) $\lVert f_v \rVert_2^2 = \sum_{c \in \sigma_v} 1/k_v = 1$. (ii) A afinidade é não negativa porque as intensidades o são, e pela desigualdade de Cauchy--Schwarz $\kappa_{uw} = \langle f_u, f_w \rangle \leq \lVert f_u \rVert_2 \lVert f_w \rVert_2 = 1$, com igualdade se e somente se $f_u = f_w$, isto é, $\sigma_u = \sigma_w$. (iii) Com um rótulo cada, $\kappa_{uw} = |\sigma_u \cap \sigma_w|$, que vale 1 se os rótulos coincidem e 0 caso contrário.
+\end{proof}
+
+O item (ii) resolve o problema A: compartilhar várias comunidades nunca faz um par valer mais do que valeria se os dois vértices estivessem juntos em uma única comunidade. O item (iii) garante que a extensão se reduz ao caso disjunto quando $M = 1$.
+
+% ===========================================================================
+\section{A função de qualidade}
+\label{sec:qualidade}
+% ===========================================================================
+
+A qualidade de uma cobertura é obtida trocando $\delta$ por $\kappa$ na Equação~\eqref{eq:cpm-pares}:
+\begin{equation}
+  \Phi(\sigma) = \sum_{u < w} \left( A_{uw} - \gamma\, n_u n_w \right) \kappa_{uw}.
+  \label{eq:cpm-cobertura}
+\end{equation}
+Pelo Lema~\ref{lem:afinidade}, $\Phi$ coincide com o CPM em toda partição. A forma por pares é a mais conveniente para as demonstrações; a forma por comunidades, a seguir, é a que a implementação usa.
+
+\begin{proposicao}[Forma por comunidades]
+  \label{prop:forma-comunidades}
+  Sejam $E_c = \sum_{u<w} A_{uw} f_u^c f_w^c$ as arestas internas de $c$ ponderadas pelas intensidades dos extremos e $S_c = \sum_{u} n_u f_u^c$ a \emph{massa} de $c$. Então
+  \begin{equation}
+    \Phi(\sigma) = \sum_{c \in \mathcal{L}} \left[ E_c - \frac{\gamma}{2} S_c^2 \right] + \frac{\gamma}{2} \sum_{u \in V} n_u^2.
+    \label{eq:cpm-massas}
+  \end{equation}
+\end{proposicao}
+
+\begin{proof}
+  Pela Equação~\eqref{eq:afinidade}, $\sum_c E_c = \sum_{u<w} A_{uw} \kappa_{uw}$. Expandindo o quadrado,
+  $\sum_c S_c^2 = \sum_u n_u^2 \sum_c (f_u^c)^2 + 2 \sum_{u<w} n_u n_w \kappa_{uw} = \sum_u n_u^2 + 2 \sum_{u<w} n_u n_w \kappa_{uw}$,
+  em que a última igualdade usa $\lVert f_u \rVert_2 = 1$ (Lema~\ref{lem:afinidade}). Substituindo em~\eqref{eq:cpm-cobertura}, obtém-se~\eqref{eq:cpm-massas}.
+\end{proof}
+
+A última parcela de~\eqref{eq:cpm-massas} não depende da cobertura. Assim, como no CPM, a qualidade se decompõe em uma parcela por comunidade, calculada a partir de duas grandezas: as arestas internas ponderadas $E_c$ e a massa $S_c$, que é a atenção total que $c$ recebe. Com $M = 1$, $E_c = e_c$ e $S_c$ é o tamanho da comunidade.
+
+% ===========================================================================
+\section{O jogo}
+\label{sec:jogo}
+% ===========================================================================
+
+\begin{definicao}[Jogo hedônico de coberturas]
+  \label{def:jogo}
+  Os jogadores são os vértices de $V$. As estratégias de $v$ são os conjuntos $\mathcal{S}_v = \{ T \subseteq \mathcal{L} : 1 \leq |T| \leq M \}$. A utilidade de $v$ na cobertura $\sigma$ é
+  \begin{equation}
+    U_v(\sigma) = \sum_{w \neq v} \left( A_{vw} - \gamma\, n_v n_w \right) \kappa_{vw}.
+    \label{eq:utilidade}
+  \end{equation}
+\end{definicao}
+
+A utilidade de $v$ depende apenas de com quem $v$ compartilha comunidades e com que intensidade, o que mantém o caráter hedônico do jogo de \citeonline{felipe2025physa}. Diferentemente dos jogos OCF \cite{chalkiadakis2010}, não há utilidade transferível nem recursos divididos entre coalizões: a intensidade é consequência do número de comunidades do vértice, e não uma decisão separada.
+
+Reorganizando a soma por comunidade, a utilidade se escreve como
+\begin{equation}
+  U_v(\sigma) = \frac{1}{\sqrt{k_v}} \sum_{c \in \sigma_v} g_c(v),
+  \qquad
+  g_c(v) = \underbrace{\sum_{w \neq v} A_{vw} f_w^c}_{L_v^c} \; - \; \gamma\, n_v \underbrace{\left( S_c - n_v f_v^c \right)}_{W_v^c},
+  \label{eq:ganho}
+\end{equation}
+em que $L_v^c$ é o peso das arestas de $v$ para dentro de $c$, com cada vizinho ponderado por sua intensidade, e $W_v^c = \sum_{w \neq v} n_w f_w^c$ é a massa de $c$ sem $v$. O ponto central é que $g_c(v)$ \emph{não depende de} $\sigma_v$: o valor de cada comunidade para $v$ é fixado pelos demais vértices, e $v$ apenas escolhe quais comunidades manter, pagando a diluição $1/\sqrt{k_v}$. Com $M = 1$ e pesos unitários, $g_c(v) = d_{vc} - \gamma\,(n_c - \delta(\sigma_v, c))$, que é exatamente o potencial $\varphi_v^{\gamma}(c)$ da Equação~\eqref{eq:potencial-no}. Um rótulo livre vale $g_c(v) = 0$, que é a utilidade de formar uma comunidade nova sozinho.
+
+% ===========================================================================
+\section{Propriedade de jogo potencial}
+\label{sec:potencial}
+% ===========================================================================
+
+\begin{teorema}
+  \label{teo:potencial}
+  O jogo da Definição~\ref{def:jogo} é um jogo potencial exato com potencial $\Phi$: para toda cobertura $\sigma$, todo vértice $v$ e toda estratégia $T \in \mathcal{S}_v$,
+  \begin{equation*}
+    U_v(T, \sigma_{-v}) - U_v(\sigma) = \Phi(T, \sigma_{-v}) - \Phi(\sigma).
+  \end{equation*}
+\end{teorema}
+
+\begin{proof}
+  Separe a soma~\eqref{eq:cpm-cobertura} nos pares que contêm $v$ e nos demais. Os pares que contêm $v$ somam $\sum_{w \neq v} (A_{vw} - \gamma n_v n_w)\,\kappa_{vw} = U_v(\sigma)$. Nos demais pares, $\kappa_{uw}$ depende apenas de $\sigma_u$ e $\sigma_w$, com $u, w \neq v$, e não muda quando $v$ troca $\sigma_v$ por $T$. Logo $\Phi(\sigma) = U_v(\sigma) + R_v(\sigma_{-v})$, em que $R_v$ não depende da estratégia de $v$, e a diferença de $\Phi$ entre $(T, \sigma_{-v})$ e $\sigma$ é igual à diferença de $U_v$.
+\end{proof}
+
+O teorema vale para \emph{qualquer} desvio unilateral: entrar em uma comunidade, sair de uma, trocar uma por outra ou substituir o conjunto inteiro. Isso resolve o problema C sem restringir os movimentos permitidos.
+
+\begin{corolario}
+  \label{cor:convergencia}
+  (i) Toda cobertura que maximiza $\Phi$ é um equilíbrio de Nash puro. (ii) Toda sequência de melhorias unilaterais estritas é finita; em particular, a dinâmica de melhor resposta, em qualquer ordem de visita, termina em um equilíbrio de Nash: uma cobertura em que nenhum vértice ganha entrando, saindo ou trocando de comunidades.
+\end{corolario}
+
+\begin{proof}
+  O jogo é finito, pois $V$ e $\mathcal{L}$ são finitos. (i) Se algum vértice melhorasse desviando de uma cobertura que maximiza $\Phi$, pelo Teorema~\ref{teo:potencial} $\Phi$ aumentaria, uma contradição. (ii) Pelo Teorema~\ref{teo:potencial}, cada melhoria estrita aumenta $\Phi$ estritamente, então nenhuma cobertura se repete na sequência; como há finitas coberturas, a sequência é finita \cite{monderer1996}. Quando ela para, nenhum vértice tem melhoria, o que é a definição de equilíbrio de Nash.
+\end{proof}
+
+Duas observações delimitam o resultado. Primeiro, restrições adicionais aos movimentos, como proibir que um vértice forme uma comunidade sozinho ou limitar o número total de comunidades, não afetam a convergência: cada movimento executado continua aumentando $\Phi$. O equilíbrio, nesse caso, é relativo aos desvios permitidos. Segundo, o resultado garante que a dinâmica termina, mas não limita o número de movimentos. No caso disjunto, \citeonline{felipe2025physa} demonstram convergência em tempo pseudo-polinomial; nas coberturas, os ganhos combinam termos da forma $1/\sqrt{k_u k_w}$, e o mesmo argumento não se aplica diretamente. Um limite análogo não é demonstrado neste trabalho e fica como trabalho futuro.
+
+% ===========================================================================
+\section{Melhor resposta em forma fechada}
+\label{sec:melhor-resposta}
+% ===========================================================================
+
+Como $g_c(v)$ não depende de $\sigma_v$, a melhor resposta de $v$ se reduz a escolher um conjunto de no máximo $M$ rótulos que maximize $\sum_{c \in T} g_c(v) / \sqrt{|T|}$. Esse problema combinatório tem solução simples.
+
+\begin{lema}[Prefixo]
+  \label{lem:prefixo}
+  Sejam $g_1 \geq g_2 \geq \dots \geq g_L$ números reais e $1 \leq M \leq L$. Então
+  \begin{equation*}
+    \max_{\substack{S \subseteq \{1,\dots,L\} \\ 1 \leq |S| \leq M}} \frac{\sum_{i \in S} g_i}{\sqrt{|S|}}
+    = \max_{1 \leq j \leq M} \frac{g_1 + \dots + g_j}{\sqrt{j}}.
+  \end{equation*}
+\end{lema}
+
+\begin{proof}
+  Fixe $j = |S|$. Se $S \neq \{1, \dots, j\}$, então $S$ contém algum $i > j$ e não contém algum $l \leq j$; trocar $i$ por $l$ altera a soma em $g_l - g_i \geq 0$ sem mudar o tamanho. Após no máximo $j$ trocas chega-se ao prefixo, que tem, portanto, a maior soma entre os conjuntos de tamanho $j$ e, dividindo pelo mesmo $\sqrt{j}$, o maior valor. Maximizar sobre $j$ conclui a prova.
+\end{proof}
+
+A melhor resposta é, então, obtida ordenando os ganhos das comunidades candidatas e escolhendo o melhor prefixo. As candidatas relevantes são as comunidades atuais de $v$, as de seus vizinhos e um rótulo livre (ganho 0); uma comunidade sem vizinhos de $v$ tem $L_v^c = 0$ e, para $\gamma \geq 0$, ganho não positivo, e só importa quando nenhum ganho é positivo. Duas consequências do lema descrevem o comportamento do jogo:
+
+\begin{alineas}
+  \item se algum ganho é positivo, só ganhos positivos entram no prefixo, pois somar $g \leq 0$ a uma soma positiva reduz o valor; se nenhum é positivo, a melhor resposta é uma única comunidade (ou o rótulo livre);
+  \item a $(j{+}1)$-ésima comunidade entra se e somente se
+  \begin{equation}
+    g_{j+1} > \left( \sqrt{1 + 1/j} - 1 \right) P_j, \qquad P_j = g_1 + \dots + g_j,
+    \label{eq:barreira}
+  \end{equation}
+  o que segue de $(P_j + g_{j+1})/\sqrt{j+1} > P_j/\sqrt{j}$. Em particular, uma segunda comunidade só compensa se $g_2 > (\sqrt{2} - 1)\, g_1 \approx 0{,}41\, g_1$.
+\end{alineas}
+
+O cálculo dos ganhos percorre os vizinhos de $v$ e, para cada um, seus no máximo $M$ rótulos, em $O(d_v M)$; a ordenação custa $O(d_v M \log(d_v M))$. Esse é o custo de uma visita na dinâmica de melhor resposta, descrita no Capítulo~\ref{cap:implementacao}.
+
+\begin{exemplo}
+  \label{ex:ponte}
+  Seja $\gamma = 0{,}1$, com pesos unitários. O vértice $v$ está apenas na comunidade $A$ e tem 3 vizinhos em $A$; a comunidade $B$ tem 3 membros, cada um apenas em $B$, dos quais 2 são vizinhos de $v$; $A$ também tem 3 membros além de $v$, cada um apenas em $A$. Então $g_A = 3 - 0{,}1 \cdot 3 = 2{,}7$ e $g_B = 2 - 0{,}1 \cdot 3 = 1{,}7$. Como $1{,}7 > 0{,}41 \cdot 2{,}7 \approx 1{,}12$, $v$ entra em $B$: $U_v(\{A, B\}) = 4{,}4/\sqrt{2} \approx 3{,}11 > U_v(\{A\}) = 2{,}7$. Se $v$ tivesse apenas 1 vizinho em $B$, $g_B = 0{,}7 < 1{,}12$ e $U_v(\{A, B\}) = 3{,}4/\sqrt{2} \approx 2{,}40 < 2{,}7$: $v$ permaneceria só em $A$. Ligações fracas com outra comunidade não bastam para criar sobreposição.
+\end{exemplo}
+
+% ===========================================================================
+\section{Controle dos pertencimentos}
+\label{sec:controle}
+% ===========================================================================
+
+O problema B é resolvido por três mecanismos, todos contidos na própria função de qualidade ou nas estratégias, de modo que nenhum quebra o Teorema~\ref{teo:potencial}:
+
+\begin{alineas}
+  \item \emph{diluição}: entrar em mais uma comunidade reduz a intensidade de $v$ em todas as outras, e a entrada só compensa se o ganho superar a barreira da Equação~\eqref{eq:barreira}, que cresce com o valor que $v$ já obtém;
+  \item \emph{densidade}: o ganho $g_c(v)$ só é positivo se o peso das arestas de $v$ para dentro de $c$ superar $\gamma$ vezes a massa de $c$, o mesmo limiar de densidade do CPM;
+  \item \emph{teto}: $M$ limita o número de comunidades por vértice. A revisão de \citeonline{xie2013} indica que, em redes reais, vértices sobrepostos costumam ter duas ou três comunidades; neste trabalho, $M$ é tratado como parâmetro e calibrado nos experimentos do Capítulo~\ref{cap:avaliacao}.
+\end{alineas}
+
+Diferentemente do limite de rótulos do COPRA \cite{gregory2010}, que é uma regra do algoritmo, os dois primeiros mecanismos decorrem da função $\Phi$, e o terceiro apenas restringe as estratégias; por isso o equilíbrio continua sendo um equilíbrio de Nash do jogo.
+
+% ===========================================================================
+\section{Por que a intensidade $1/\sqrt{k}$}
+\label{sec:por-que-raiz}
+% ===========================================================================
+
+A escolha do expoente da intensidade não é arbitrária. Considere a família $f_v^c = k_v^{-p}$ para $c \in \sigma_v$, com $p \geq 0$, e as mesmas definições de $\kappa$, $\Phi$ e $U_v$.
+
+\begin{proposicao}
+  \label{prop:expoente}
+  (i) $\kappa_{uw} \leq 1$ para toda cobertura se e somente se $p \geq 1/2$. (ii) Com $p = 1$, a melhor resposta de todo vértice pode ser tomada com uma única comunidade. (iii) A forma por comunidades~\eqref{eq:cpm-massas}, com parcela constante, vale para todo $M \geq 2$ se e somente se $p = 1/2$.
+\end{proposicao}
+
+\begin{proof}
+  (i) Se $p < 1/2$, dois vértices com o mesmo conjunto de $k \geq 2$ comunidades têm $\kappa = k \cdot k^{-2p} = k^{1-2p} > 1$. Se $p \geq 1/2$, como $\min(a, b) \leq \sqrt{ab}$, vale $\kappa_{uw} \leq \min(k_u, k_w)\,(k_u k_w)^{-p} \leq (k_u k_w)^{1/2 - p} \leq 1$. (ii) Com $p = 1$, $U_v = \sum_{c \in \sigma_v} g_c(v) / k_v$ é a média dos ganhos, que nunca supera o maior deles. (iii) Na prova da Proposição~\ref{prop:forma-comunidades}, a parcela $\sum_u n_u^2 \sum_c (f_u^c)^2$ vale $\sum_u n_u^2 k_u^{1-2p}$, que só é constante para todas as coberturas se $p = 1/2$.
+\end{proof}
+
+Além disso, para $p \in [1/2, 1)$, o valor de $j$ comunidades de mesmo ganho $g > 0$ é $j^{1-p} g$, que decresce com $p$: entre os expoentes sem dupla contagem, $p = 1/2$ é o que menos penaliza a sobreposição. O Quadro~\ref{qua:expoente} resume a comparação.
+
+\begin{quadro}[htb]
+  \caption{Efeito do expoente $p$ da intensidade $f = k^{-p}$}
+  \label{qua:expoente}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|c|Y|Y|Y|}
+    \hline
+    $\boldsymbol{p}$ & \textbf{Dupla contagem} & \textbf{Sobreposição na melhor resposta} & \textbf{Forma por comunidades} \\ \hline
+    $0$ (soma simples) & sim ($\kappa$ até $M$) & sim, sem freio (todos os ganhos positivos) & não \\ \hline
+    $1/2$ (proposta) & não ($\kappa \leq 1$) & sim, com a barreira~\eqref{eq:barreira} & sim \\ \hline
+    $1$ (média) & não & não (uma comunidade basta) & não \\ \hline
+  \end{tabularx}
+  \fonte{Elaborado pelo autor (2026).}
+\end{quadro}
+
+Em resumo, a intensidade $1/\sqrt{k}$ é a única que evita a dupla contagem sem eliminar a sobreposição da melhor resposta e mantém a decomposição da qualidade por comunidades, que é a base da implementação descrita no Capítulo~\ref{cap:implementacao}.

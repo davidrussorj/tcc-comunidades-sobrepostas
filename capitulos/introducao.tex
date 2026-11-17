@@ -1,10 +1,43 @@
-% Capítulo 1 — versão preliminar (v0.1). O foco desta entrega é o Capítulo 2.
+% Capítulo 1 — Introdução (rascunho v0.2)
 
 \chapter{Introdução}
 \label{cap:introducao}
 
-A detecção de comunidades busca grupos de vértices mais densamente conectados entre si do que com o restante da rede \cite{girvan2002,fortunato2010}. Na prática, ela é feita otimizando uma função de qualidade, e o algoritmo de Leiden \cite{traag2019} aplicado ao Modelo de Potts Constante (CPM) \cite{traag2011} é uma das combinações mais usadas. \citeonline{felipe2025physa} mostraram que essa otimização pode ser lida como um \emph{jogo hedônico potencial}: cada vértice escolhe a comunidade que maximiza sua utilidade, e o ganho individual de cada movimento coincide com o ganho global, o que garante a convergência para uma partição em equilíbrio.
+A detecção de comunidades busca grupos de vértices mais densamente conectados entre si do que com o restante da rede \cite{girvan2002,fortunato2010}. Em uma rede de coautoria, por exemplo, as comunidades tendem a corresponder a áreas de pesquisa; em uma rede de compras, a categorias de produtos. Na prática, a detecção é feita otimizando uma função de qualidade, e o algoritmo de Leiden \cite{traag2019} aplicado ao Modelo de Potts Constante (CPM) \cite{traag2011} é uma das combinações mais usadas.
 
-Essa leitura vale apenas para comunidades \emph{disjuntas}. Em redes reais, porém, um vértice costuma participar de vários grupos, caracterizando \emph{comunidades sobrepostas} \cite{palla2005,xie2013}, e os próprios autores apontam essa extensão como trabalho futuro \cite{felipe2025physa}.
+\citeonline{felipe2025physa} mostraram que essa otimização pode ser lida como um \emph{jogo hedônico potencial}: cada vértice é um jogador que escolhe a comunidade que maximiza sua utilidade, e o ganho individual de cada movimento coincide com o ganho da função de qualidade global. Essa equivalência garante que a dinâmica em que os vértices se movem um de cada vez termina em uma partição em equilíbrio, na qual nenhum vértice quer mudar de comunidade, e dá uma interpretação clara ao resultado do algoritmo.
 
-O objetivo deste trabalho é estender o jogo hedônico potencial do CPM para comunidades sobrepostas, implementar a extensão no algoritmo de Leiden da biblioteca igraph e avaliá-la em redes com comunidades de referência do repositório SNAP \cite{snap}. O Capítulo~\ref{cap:revisao} apresenta a revisão bibliográfica; os demais capítulos serão desenvolvidos nas próximas versões.
+Essa leitura, porém, vale apenas para comunidades \emph{disjuntas}. Em redes reais, um vértice costuma participar de vários grupos: um pesquisador publica em mais de uma área, e um usuário de uma rede social participa de vários círculos. Essas estruturas são chamadas de \emph{comunidades sobrepostas} \cite{palla2005,xie2013}, e os próprios autores do jogo hedônico do CPM apontam a extensão para elas como trabalho futuro \cite{felipe2025physa}.
+
+A extensão não é imediata. Somar o CPM sobre as comunidades de uma cobertura conta duas vezes os pares de vértices que compartilham mais de uma comunidade, leva cada vértice a entrar em todas as comunidades com ganho positivo e, se corrigida com regras \emph{ad hoc}, perde a equivalência entre ganho individual e ganho global, e com ela a garantia de convergência. O problema deste trabalho é, portanto, estender o jogo de modo que essas três dificuldades sejam resolvidas na própria função de qualidade.
+
+\section{Objetivos}
+\label{sec:objetivos}
+
+O objetivo geral deste trabalho é propor e avaliar uma extensão do jogo hedônico potencial do CPM para comunidades sobrepostas. Os objetivos específicos são:
+
+\begin{alineas}
+  \item formular uma função de qualidade para coberturas que se reduza ao CPM quando cada vértice está em uma única comunidade e que não conte duas vezes os pares de vértices;
+  \item demonstrar que o jogo associado a essa função é um jogo potencial exato e que a dinâmica de melhor resposta termina em um equilíbrio de Nash;
+  \item obter a melhor resposta de cada vértice em forma fechada e caracterizar os mecanismos que limitam o número de comunidades por vértice;
+  \item executar a dinâmica no pacote \texttt{hedonic} \cite{hedonic} e avaliá-la em redes com comunidades de referência do repositório SNAP \cite{snap} e em redes sintéticas, em comparação com métodos de referência.
+\end{alineas}
+
+\section{Contribuições}
+\label{sec:contribuicoes}
+
+% TODO(autor): ajustar esta lista ao que é contribuição própria do autor
+% (formulação apresentada em jul./2026 com D. Nocito e L. de Barros; pacote
+% hedonic de L. L. Felipe), conforme combinado com o orientador.
+As contribuições deste trabalho são:
+
+\begin{alineas}
+  \item uma função de qualidade para coberturas baseada na intensidade de participação $1/\sqrt{k}$, com a demonstração de que o jogo associado é um jogo potencial exato para qualquer desvio unilateral e de que $1/\sqrt{k}$ é o único expoente que evita a dupla contagem, permite a sobreposição na melhor resposta e mantém a decomposição da qualidade por comunidades (Capítulo~\ref{cap:proposta});
+  \item a melhor resposta de cada vértice em forma fechada, pelo lema do prefixo, e a barreira de entrada que limita a sobreposição (Capítulo~\ref{cap:proposta});
+  \item uma avaliação experimental em oito pares rede/cobertura do SNAP e em 640 redes sintéticas, com oito métodos de referência, incluindo a estabilidade das coberturas e a dependência do estado inicial (Capítulo~\ref{cap:avaliacao}).
+\end{alineas}
+
+\section{Organização do texto}
+\label{sec:organizacao}
+
+O Capítulo~\ref{cap:revisao} apresenta a fundamentação teórica e os trabalhos relacionados. O Capítulo~\ref{cap:metodologia} descreve a metodologia: o delineamento da pesquisa, as fases do trabalho e as ferramentas usadas em cada uma. O Capítulo~\ref{cap:proposta} formula o jogo para coberturas e demonstra suas propriedades. O Capítulo~\ref{cap:implementacao} descreve o pacote que executa a dinâmica de melhor resposta. O Capítulo~\ref{cap:avaliacao} apresenta a avaliação experimental, e o Capítulo~\ref{cap:conclusao} conclui o trabalho e aponta trabalhos futuros.

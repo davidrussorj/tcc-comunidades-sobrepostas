@@ -1,0 +1,221 @@
+% Capítulo 3 — Metodologia (rascunho v0.2)
+% Primeira versão, feita para a atividade "Faça a primeira versão do capítulo
+% de metodologia do seu TCC" (Metodologia da Pesquisa 2026-2, prazo 21/11/2026).
+% Vocabulário (finalidade, abordagem, delineamento, técnicas) segue os slides
+% da disciplina (Profa. Carla Delgado).
+
+\chapter{Metodologia}
+\label{cap:metodologia}
+
+Este trabalho parte de um resultado conhecido para comunidades disjuntas e de uma lacuna para comunidades sobrepostas.\footnote{A redação preliminar deste capítulo contou com o apoio do assistente de IA Claude (Anthropic), a partir dos demais capítulos do texto e dos materiais da disciplina de Metodologia da Pesquisa. O conteúdo foi revisado pelo autor.} \citeonline{felipe2025physa} mostraram que a movimentação local do algoritmo de Leiden sobre o CPM é a dinâmica de melhor resposta de um jogo hedônico potencial, o que garante que ela termina em um equilíbrio de Nash, e o pacote \texttt{hedonic} \cite{hedonic} executa essa dinâmica. Essa leitura, porém, só vale para partições: a extensão mais direta para coberturas conta pares de vértices duas vezes, leva cada vértice a entrar em todas as comunidades de ganho positivo e, se corrigida com regras \emph{ad hoc}, perde a garantia de convergência (Seção~\ref{sec:extensao-ingenua}). O ponto de chegada é um jogo para coberturas que se reduza ao CPM em partições, resolva esses três problemas na própria função de qualidade e tenha a convergência demonstrada, executado em software e avaliado, em comparação com métodos estabelecidos, em redes cujas comunidades sobrepostas são conhecidas. Ao final, o trabalho deve poder afirmar, com demonstrações, o que o jogo garante em qualquer rede e, com evidência experimental, quão bem as suas coberturas de equilíbrio recuperam comunidades reais.
+
+A Seção~\ref{sec:caracterizacao} caracteriza a pesquisa e justifica o delineamento adotado. A Seção~\ref{sec:fases} apresenta as fases do trabalho e o diagrama que as relaciona, e as Seções~\ref{sec:fase-problema} a~\ref{sec:fase-comunicacao} descrevem cada fase: o seu papel no todo e as ferramentas metodológicas que ela usa.
+
+% ===========================================================================
+\section{Caracterização da pesquisa}
+\label{sec:caracterizacao}
+% ===========================================================================
+
+A questão que orienta o trabalho tem duas partes: \emph{como estender o jogo hedônico potencial do CPM a comunidades sobrepostas sem perder a garantia de convergência, e quão próximas das comunidades de referência ficam as coberturas em equilíbrio, em comparação com métodos estabelecidos?} A primeira parte pede a construção de um artefato; a segunda, a avaliação do que foi construído. Quanto à finalidade, a pesquisa é, portanto, propositiva e avaliativa. A abordagem é quantitativa: as evidências são demonstrações matemáticas e medidas computacionais, como métricas de precisão, tempo, memória e folga de equilíbrio, obtidas em dados públicos e sintéticos.
+
+O delineamento adotado é a \emph{Design Science Research} (DSR), indicada quando o objetivo é projetar um artefato que resolva um problema relevante e demonstrar que ele o resolve \cite{hevner2004,peffers2007}. Na classificação de \citeonline{hevner2004}, o trabalho produz três tipos de artefato: um \emph{modelo}, que é a função de qualidade e o jogo do Capítulo~\ref{cap:proposta}; um \emph{método}, que é a dinâmica de melhor resposta, com a melhor resposta de cada vértice em forma fechada; e uma \emph{instanciação}, que é a execução desse método em software (Capítulo~\ref{cap:implementacao}). As fases do trabalho seguem o processo de DSR de \citeonline{peffers2007}: identificar o problema, definir os objetivos da solução, projetar e desenvolver o artefato, demonstrá-lo, avaliá-lo e comunicar os resultados.
+
+A DSR admite várias formas de avaliação do artefato \cite{hevner2004}, e este trabalho combina duas. A avaliação \emph{analítica} demonstra propriedades do modelo: que o jogo é potencial exato, que a dinâmica termina em equilíbrio e qual é a melhor resposta de cada vértice. A avaliação \emph{experimental} é um experimento computacional controlado: o método proposto e os métodos de referência rodam sobre as mesmas redes, nas mesmas condições, e as coberturas encontradas são comparadas com comunidades de referência. As duas formas se complementam. As demonstrações valem para qualquer rede, mas não dizem se as comunidades encontradas fazem sentido; os experimentos medem isso, mas apenas nas redes testadas.
+
+Dois delineamentos alternativos foram descartados. Um experimento que apenas comparasse métodos existentes não responderia à primeira parte da questão, pois nenhum deles é um jogo hedônico potencial derivado do CPM (Seção~\ref{sec:relacionados}). Um trabalho apenas teórico responderia à primeira parte, mas não à segunda.
+
+A principal limitação do delineamento está na avaliação experimental, que depende de comunidades de referência. As do SNAP são grupos criados por usuários, categorias de produtos ou conferências, e não a estrutura verdadeira da rede \cite{fortunato2016}. Para atenuar essa limitação, os resultados são medidos por três métricas diferentes, o método é testado também em redes sintéticas, cuja estrutura é conhecida por construção, e verifica-se se as próprias coberturas de referência são estáveis no jogo. As demais ameaças à validade são discutidas na Seção~\ref{sec:ameacas}.
+
+Quanto à ética e à viabilidade, os dados são redes públicas do repositório SNAP \cite{snap}, cujos vértices são identificados apenas por números, e redes sintéticas. Não há participantes humanos nem dados pessoais, e por isso não se aplica a avaliação por comitê de ética em pesquisa. A principal restrição é computacional: os experimentos rodam em um único computador, o que limitou o tamanho das redes usadas.
+
+% ===========================================================================
+\section{Fases do trabalho}
+\label{sec:fases}
+% ===========================================================================
+
+O trabalho passa por seis fases, representadas na Figura~\ref{fig:fases}, que correspondem às atividades do processo de DSR \cite{peffers2007}. As cinco primeiras se encadeiam: cada uma recebe da anterior o que precisa para começar. A sexta, a comunicação, acompanha as demais, pois cada capítulo é escrito ao fim da fase correspondente, e não apenas no final do trabalho.
+
+\begin{figure}[htb]
+  \caption{Fases do trabalho e sua correspondência com o processo de DSR}
+  \label{fig:fases}
+  \centering
+  \begin{tikzpicture}[
+      font=\footnotesize,
+      node distance=5.5mm,
+      fase/.style={draw, rounded corners=2pt, fill=black!5, align=center,
+        text width=24mm, minimum height=25mm, inner sep=2pt},
+      seta/.style={-{Stealth[length=2mm]}, semithick},
+    ]
+    \node[fase] (f1) {\textbf{F1}\\[2pt] Problema e revisão da literatura\\[4pt] {\scriptsize\itshape identificar o problema}};
+    \node[fase, right=of f1] (f2) {\textbf{F2}\\[2pt] Requisitos da solução\\[4pt] {\scriptsize\itshape definir os objetivos}};
+    \node[fase, right=of f2] (f3) {\textbf{F3}\\[2pt] Modelo e análise formal\\[4pt] {\scriptsize\itshape projetar e avaliar analiticamente}};
+    \node[fase, right=of f3] (f4) {\textbf{F4}\\[2pt] Implementação, verificação e demonstração\\[4pt] {\scriptsize\itshape desenvolver e demonstrar}};
+    \node[fase, right=of f4] (f5) {\textbf{F5}\\[2pt] Avaliação experimental\\[4pt] {\scriptsize\itshape avaliar}};
+    \foreach \a/\b in {f1/f2, f2/f3, f3/f4, f4/f5}
+      \draw[seta] (\a) -- (\b);
+    % Retroalimentação
+    \draw[seta, dashed] (f5.north) -- ++(0,7mm) -|
+      node[pos=0.25, above, font=\scriptsize\itshape] {retroalimentação: parâmetros, requisitos e modelo} (f2.north);
+    % Comunicação, que acompanha todas as fases
+    \coordinate (c1) at ($(f1.south west)+(0,-8mm)$);
+    \coordinate (c2) at ($(f5.south east)+(0,-18mm)$);
+    \draw[rounded corners=2pt, fill=black!5] (c1) rectangle (c2);
+    \node[align=center] at ($(c1)!0.5!(c2)$)
+      {\textbf{F6} Comunicação: redação da monografia, revisões com o orientador e defesa\\[2pt]
+       {\scriptsize\itshape comunicar}};
+    \foreach \f in {f1, f2, f3, f4, f5}
+      \draw[seta, densely dotted] (\f.south) -- (\f.south |- c1);
+  \end{tikzpicture}
+  \fonte{Elaborado pelo autor (2026), com base no processo de DSR de \citeonline{peffers2007}. Em itálico, a atividade correspondente do processo.}
+\end{figure}
+
+O processo não é linear. Os resultados da avaliação podem levar a rever os parâmetros, os requisitos ou o próprio modelo, como indica a seta tracejada da Figura~\ref{fig:fases}. Retornos desse tipo já ocorreram: a revisão da literatura levou à reformulação do problema, que deixou de ser estender o algoritmo de Leiden e passou a ser estender o jogo (Seção~\ref{sec:revisao-problema}), e uma primeira implementação, que estendia o algoritmo de Leiden completo, deu lugar a uma que executa apenas a dinâmica de melhor resposta (Seção~\ref{sec:relacao-leiden}). O Quadro~\ref{qua:fases} relaciona cada fase aos objetivos específicos da Seção~\ref{sec:objetivos}, ao que ela produz e ao capítulo que a apresenta.
+
+\begin{quadro}[htb]
+  \caption{Fases do trabalho, objetivos, produtos e situação}
+  \label{qua:fases}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|L{2.9cm}|L{1.9cm}|Y|L{1.5cm}|L{2.9cm}|}
+    \hline
+    \textbf{Fase} & \textbf{Objetivos específicos} & \textbf{Produto} & \textbf{Onde} & \textbf{Situação (nov. 2026)} \\ \hline
+    F1 Problema e revisão da literatura & --- & problema reformulado e lacuna & Cap.~\ref{cap:revisao} & concluída (versão 0.1, out. 2026) \\ \hline
+    F2 Requisitos da solução & a) & requisitos R1 a R5 & Seção~\ref{sec:fase-requisitos} & concluída \\ \hline
+    F3 Modelo e análise formal & a), b), c) & função de qualidade, jogo, demonstrações e melhor resposta & Cap.~\ref{cap:proposta} & redigida (rascunho) \\ \hline
+    F4 Implementação, verificação e demonstração & d) & dinâmica executada e verificada & Cap.~\ref{cap:implementacao} & redigida (rascunho) \\ \hline
+    F5 Avaliação experimental & d) & resultados e ameaças à validade & Cap.~\ref{cap:avaliacao} & experimentos em execução desde 11 nov. 2026 \\ \hline
+    F6 Comunicação & todos & monografia e defesa & todo o texto & contínua; defesa prevista para 2027/1 \\ \hline
+  \end{tabularx}
+  \fonte{Elaborado pelo autor (2026).}
+\end{quadro}
+
+% ===========================================================================
+\section{Fase 1: problema e revisão da literatura}
+\label{sec:fase-problema}
+% ===========================================================================
+
+\textbf{Papel no todo.} Esta fase delimita o problema e mostra que ele está em aberto. Ela fornece às fases seguintes duas coisas: a formulação do problema, que define o que o artefato precisa resolver, e o levantamento dos métodos, das métricas e dos dados já usados na área, de onde saem os métodos de referência, as métricas e as redes da avaliação (Fase~5). Foi nesta fase que o problema foi reformulado e que se identificou a lacuna: nenhum trabalho encontrado formula a detecção de comunidades sobrepostas como um jogo hedônico potencial derivado do CPM.
+
+\textbf{Ferramentas metodológicas.}
+\begin{alineas}
+  \item revisão bibliográfica em duas partes: a fundamentação teórica, com itens escolhidos por relevância, impacto, valor didático e acesso aberto, a partir das referências do trabalho base \cite{felipe2025physa}; e os trabalhos relacionados, levantados por busca estruturada;
+  \item busca estruturada com protocolo explícito: \emph{string} organizada em blocos de conceitos, bases definidas (OpenAlex e arXiv; ACM Digital Library, IEEE Xplore, Scopus e Google Scholar na próxima versão), critérios de inclusão e exclusão e resultados de cada combinação guardados em arquivos, o que permite repetir a busca (Seção~\ref{sec:protocolo});
+  \item busca por ``bola de neve'', nas referências e nas citações dos trabalhos mais relevantes;
+  \item gerenciamento das referências em BibTeX, com os metadados conferidos nas bases Crossref, OpenAlex e arXiv.
+\end{alineas}
+
+\textbf{Produto.} O Capítulo~\ref{cap:revisao}, com o problema reformulado e a lacuna que o trabalho pretende preencher.
+
+% ===========================================================================
+\section{Fase 2: requisitos da solução}
+\label{sec:fase-requisitos}
+% ===========================================================================
+
+\textbf{Papel no todo.} Esta fase traduz o problema em requisitos verificáveis, que orientam o projeto do modelo na Fase~3 e servem de critério de aceitação nas avaliações. Os requisitos vêm da análise da extensão mais direta do CPM para coberturas, cujos defeitos mostram o que a solução precisa evitar (Seção~\ref{sec:extensao-ingenua}). O Quadro~\ref{qua:requisitos} lista os requisitos e indica onde cada um é verificado.
+
+\begin{quadro}[htb]
+  \caption{Requisitos da solução e onde são verificados}
+  \label{qua:requisitos}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|c|Y|L{4.4cm}|}
+    \hline
+    \textbf{Id} & \textbf{Requisito} & \textbf{Verificação} \\ \hline
+    R1 & \emph{Compatibilidade}: em partições, a função de qualidade coincide com o CPM e o jogo coincide com o de \citeonline{felipe2025physa} & Lema~\ref{lem:afinidade}~(iii); Seções~\ref{sec:qualidade} e~\ref{sec:jogo} \\ \hline
+    R2 & \emph{Sem dupla contagem}: compartilhar várias comunidades não faz um par de vértices valer mais do que valeria em uma só & Lema~\ref{lem:afinidade}~(ii) \\ \hline
+    R3 & \emph{Sobreposição controlada}: um vértice pode estar em várias comunidades, mas o número de pertencimentos é limitado por mecanismos da própria função ou das estratégias, e não por regras externas & Lema~\ref{lem:prefixo}, Equação~\eqref{eq:barreira} e Seção~\ref{sec:controle} \\ \hline
+    R4 & \emph{Potencial exato}: o ganho de todo desvio unilateral é igual à variação da função de qualidade, o que garante a convergência da dinâmica de melhor resposta & Teorema~\ref{teo:potencial} e Corolário~\ref{cor:convergencia}; testes por força bruta (Fase~4) \\ \hline
+    R5 & \emph{Execução local}: a melhor resposta de um vértice depende apenas de seus vizinhos e das massas das comunidades, e é calculada em tempo próximo do linear no grau & Seção~\ref{sec:melhor-resposta} \\ \hline
+  \end{tabularx}
+  \fonte{Elaborado pelo autor (2026).}
+\end{quadro}
+
+\textbf{Ferramentas metodológicas.}
+\begin{alineas}
+  \item análise de contraexemplos: casos pequenos em que a extensão direta falha, como uma comunidade duplicada que aumenta a qualidade ou um vértice que entra em todas as comunidades de ganho positivo;
+  \item definição dos objetivos da solução a partir do problema, como na segunda atividade do processo de DSR \cite{peffers2007}: cada defeito observado vira um requisito, e o requisito de compatibilidade garante que a solução generalize o caso disjunto em vez de substituí-lo;
+  \item rastreabilidade: cada requisito é associado à demonstração ou ao teste que o verifica (Quadro~\ref{qua:requisitos}).
+\end{alineas}
+
+\textbf{Produto.} Os requisitos R1 a R5.
+
+% ===========================================================================
+\section{Fase 3: modelo e análise formal}
+\label{sec:fase-modelo}
+% ===========================================================================
+
+\textbf{Papel no todo.} É a fase de projeto do artefato e o núcleo da contribuição. Ela define a intensidade de participação, a função de qualidade para coberturas e o jogo, e demonstra que eles atendem aos requisitos R1 a R5. As demonstrações são, ao mesmo tempo, parte da construção e avaliação analítica: cada propriedade demonstrada vale para qualquer rede, e não apenas para as usadas na Fase~5. É também nesta fase que se obtém a melhor resposta em forma fechada, que a Fase~4 executa.
+
+\textbf{Ferramentas metodológicas.}
+\begin{alineas}
+  \item modelagem matemática: o grafo ponderado, a cobertura como família de conjuntos de rótulos, a intensidade como vetor de norma unitária e a função de qualidade escrita como soma sobre pares de vértices, forma que torna as demonstrações diretas;
+  \item teoria dos jogos: jogos hedônicos, equilíbrio de Nash \cite{nash1950} e jogos potenciais exatos \cite{monderer1996}. A propriedade de jogo potencial é a ferramenta central, pois faz da convergência uma consequência da própria função de qualidade;
+  \item método dedutivo: definições, lemas, teoremas e corolários com demonstração, com recursos como a desigualdade de Cauchy--Schwarz e argumentos de troca;
+  \item análise de alternativas de projeto: a família de intensidades $k^{-p}$ é comparada segundo os requisitos, o que justifica a escolha $p = 1/2$ (Seção~\ref{sec:por-que-raiz});
+  \item exemplos pequenos, resolvidos à mão, que ilustram os resultados e conferem as fórmulas (Exemplo~\ref{ex:ponte}).
+\end{alineas}
+
+\textbf{Produto.} O Capítulo~\ref{cap:proposta}: a função de qualidade, o jogo, a demonstração de que ele é potencial exato, a melhor resposta em forma fechada e os mecanismos que controlam a sobreposição.
+
+% ===========================================================================
+\section{Fase 4: implementação, verificação e demonstração}
+\label{sec:fase-implementacao}
+% ===========================================================================
+% TODO(autor): deixar explícito o que, nesta fase, é contribuição do autor
+% (o pacote hedonic 2.0 é de L. L. Felipe), como nos Capítulos 4 e 5.
+
+\textbf{Papel no todo.} Esta fase instancia o modelo em software, para que ele possa ser avaliado em redes reais, e verifica que o software faz o que as demonstrações supõem. A verificação é necessária porque as garantias da Fase~3 supõem aritmética exata: em ponto flutuante, um movimento com ganho calculado positivo pode ter ganho exato nulo, e a dinâmica poderia ciclar (Seção~\ref{sec:certificados}). A demonstração, no sentido de \citeonline{peffers2007}, mostra o artefato em funcionamento em um caso pequeno e conhecido, o clube de caratê de Zachary (Seção~\ref{sec:interface}).
+
+\textbf{Ferramentas metodológicas.}
+\begin{alineas}
+  \item o pacote \texttt{hedonic} 2.0 \cite{hedonic}, com núcleo em C e interface em Python sobre a biblioteca igraph, como plataforma de execução da dinâmica;
+  \item controle de versão com git e GitHub, para o código e para o texto;
+  \item testes automatizados: a suíte do núcleo, compilada com verificadores de memória e de comportamento indefinido; a comparação por força bruta em jogos aleatórios pequenos; e a reprodução de trajetórias em aritmética exata;
+  \item verificação dos resultados: o verificador independente da folga de equilíbrio e a auditoria de estabilidade de cada cobertura;
+  \item reprodutibilidade: sementes fixas e o registro, em cada resultado, das versões usadas e do resumo SHA-256 do núcleo compilado (Seção~\ref{sec:reprodutibilidade}).
+\end{alineas}
+
+\textbf{Produto.} O Capítulo~\ref{cap:implementacao}: a dinâmica executada e verificada na máquina dos experimentos.
+
+% ===========================================================================
+\section{Fase 5: avaliação experimental}
+\label{sec:fase-avaliacao}
+% ===========================================================================
+
+\textbf{Papel no todo.} Esta fase responde à segunda parte da questão de pesquisa: mede quão bem as coberturas em equilíbrio recuperam comunidades sobrepostas conhecidas, com que custo e com que estabilidade, em comparação com métodos estabelecidos. É também a principal fonte de retroalimentação do processo, pois os resultados podem levar a rever parâmetros, requisitos ou o próprio modelo.
+
+O delineamento desta fase é o de um experimento computacional controlado, organizado em torno das cinco perguntas do Capítulo~\ref{cap:avaliacao}: precisão, custo, estabilidade, dependência do estado inicial e sobreposição controlada. Os fatores que variam são o método (o proposto e oito de referência), o par rede/cobertura e os parâmetros $\gamma$ e $M$; nas redes sintéticas, também a mistura entre comunidades e a fração de vértices sobrepostos; e, no estudo do estado inicial, o grau de corrupção da cobertura de partida. As medidas são a precisão em relação à referência, o tempo, o pico de memória, o número de comunidades, a fração de vértices sobrepostos e a folga de equilíbrio. O controle vem de rodar todos os métodos sobre os mesmos subgrafos, na mesma máquina, um de cada vez e com o mesmo limite de tempo, e de repetir os métodos aleatorizados com dez sementes.
+
+\textbf{Ferramentas metodológicas.}
+\begin{alineas}
+  \item dados com comunidades de referência: oito pares rede/cobertura do SNAP \cite{yang2012,snap} e 640 redes sintéticas geradas pelo modelo LFR, com sobreposição plantada, nas quais a mistura e a sobreposição são controladas (Seções~\ref{sec:redes} e~\ref{sec:protocolo-exp});
+  \item métricas de comparação de coberturas: F1 por melhor correspondência, NMI para coberturas \cite{lancichinetti2009njp} e índice Omega \cite{collins1988} (Seção~\ref{sec:metricas});
+  \item métodos de referência de famílias diferentes, dois deles também baseados em jogos (Seção~\ref{sec:baselines});
+  \item calibração dos parâmetros: busca pela razão áurea sobre $\log\gamma$, alternada com a escolha de $M$, para o método proposto; critérios internos, sem as comunidades de referência, para os métodos de referência (Seção~\ref{sec:calibracao});
+  \item execução automatizada e retomável, pela fila de experimentos do pacote e por \emph{scripts} próprios de calibração e de acompanhamento;
+  \item análise dos dados: estatística descritiva (média e desvio-padrão sobre as sementes), comparação entre métodos em cada par e mapas de calor da precisão nas redes sintéticas;
+  \item análise das ameaças à validade, que delimita o que os resultados permitem concluir (Seção~\ref{sec:ameacas}).
+\end{alineas}
+% TODO(autor): decidir com o orientador se as comparações entre métodos terão
+% teste estatístico (por exemplo, Wilcoxon pareado sobre os pares, com correção
+% para comparações múltiplas) além da média e do desvio-padrão.
+
+\textbf{Produto.} O Capítulo~\ref{cap:avaliacao}: os resultados, a discussão e as ameaças à validade.
+
+% ===========================================================================
+\section{Fase 6: comunicação}
+\label{sec:fase-comunicacao}
+% ===========================================================================
+
+\textbf{Papel no todo.} Esta fase torna o trabalho verificável por outras pessoas, o que distingue a pesquisa do simples desenvolvimento: o texto expõe o problema, o artefato, as demonstrações e as evidências, e o código e os registros dos experimentos permitem repeti-los. Ela acompanha as demais: cada capítulo é redigido ao fim da fase correspondente e revisado com o orientador, e o trabalho termina com a entrega da monografia e a defesa perante a banca.
+
+\textbf{Ferramentas metodológicas.}
+\begin{alineas}
+  \item monografia em \LaTeX{} com a classe abnTeX2, que segue as normas da ABNT, sob controle de versão e em versões numeradas, entregues ao orientador e à disciplina de Metodologia da Pesquisa;
+  \item reuniões com o orientador para revisar o texto e as decisões de cada fase;
+  \item código e registros dos experimentos guardados em repositórios git, com as versões usadas, para que os resultados possam ser reproduzidos;
+  \item declaração do uso de ferramentas de inteligência artificial (Seção~\ref{sec:uso-ia});
+  \item apresentação oral e defesa pública, previstas para o primeiro semestre de 2027.
+\end{alineas}
+
+\textbf{Produto.} A monografia e a defesa.

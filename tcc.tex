@@ -22,8 +22,14 @@
 \usepackage{indentfirst}
 \usepackage{color}
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
+\usepackage{amsthm}
+\usepackage{listings}
+\lstset{language=Python, basicstyle=\ttfamily\footnotesize, columns=fullflexible,
+  keepspaces=true, frame=single, xleftmargin=1em, xrightmargin=1em, showstringspaces=false}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
@@ -48,6 +54,16 @@
 
 % Equações numeradas de forma contínua: (1), (2), ...
 \counterwithout{equation}{chapter}
+
+% Teoremas e afins, numerados de forma contínua (cada tipo com seu contador)
+\theoremstyle{plain}
+\newtheorem{teorema}{Teorema}
+\newtheorem{lema}{Lema}
+\newtheorem{proposicao}{Proposição}
+\newtheorem{corolario}{Corolário}
+\theoremstyle{definition}
+\newtheorem{definicao}{Definição}
+\newtheorem{exemplo}{Exemplo}
 
 % ---------------------------------------------------------------------------
 % Tipografia dos títulos (como na monografia de referência)
@@ -105,7 +121,7 @@
 \preambulo{Trabalho de conclusão de curso de graduação apresentado ao Instituto de Computação da Universidade Federal do Rio de Janeiro como parte dos requisitos para obtenção do grau de Bacharel em Ciência da Computação.}
 
 % Indicação da versão de entrega (remover na versão final)
-\newcommand{\versao}{Versão 0.1 (preliminar) --- 24 de outubro de 2026}
+\newcommand{\versao}{Versão 0.2 (preliminar) --- 17 de novembro de 2026}
 
 \makeatletter
 \hypersetup{
@@ -206,7 +222,11 @@
 
 \input{capitulos/introducao}
 \input{capitulos/revisao}
-% \input{capitulos/pendentes}  % capítulos 3 a 6, nas próximas versões
+\input{capitulos/metodologia}
+\input{capitulos/proposta}
+\input{capitulos/implementacao}
+\input{capitulos/avaliacao}
+\input{capitulos/pendentes}  % capítulo 7: placeholder, a desenvolver
 
 % ---------------------------------------------------------------------------
 % Elementos pós-textuais
